@@ -76,10 +76,10 @@ Object.assign(RAGE_MOVES, {
 function rageAI(e, dt, d, sp) {
   if (e.immune > 0) { e.immune -= dt; return 0; }
   const wild = e.phase === 2; if (!wild && e.hp <= e.max * .501) { enrage(e); return 0; }
-  if (e.leap) { const l = e.leap, u = 1 - Math.max(0, l.t -= dt) / l.m, k = clamp((u - .3) / .7, 0, 1); e.x = l.x0 + (l.x - l.x0) * k; e.y = l.y0 + (l.y - l.y0) * k; e.lift = l.under ? 0 : Math.sin(k * Math.PI) * 130; e.kx = e.ky = 0; if (l.under && Math.random() < dt * 30) smoke(e.x + rand(-20, 20), e.y + 24, { n: 1, r: 12, t: .6, a: .5, up: 14, c: '#c8a878' }); if (l.t <= 0) { e.leap = null; e.lift = 0; e.hold = .45; shake = Math.max(shake, 7); } return 0; }
+  if (e.leap) { const l = e.leap, u = 1 - Math.max(0, l.t -= dt) / l.m, k = l.flat ? u : clamp((u - .3) / .7, 0, 1); e.x = l.x0 + (l.x - l.x0) * k; e.y = l.y0 + (l.y - l.y0) * k; e.lift = l.under || l.flat ? 0 : Math.sin(k * Math.PI) * 130; e.kx = e.ky = 0; if (l.under && Math.random() < dt * 30) smoke(e.x + rand(-20, 20), e.y + 24, { n: 1, r: 12, t: .6, a: .5, up: 14, c: '#c8a878' }); if (l.t <= 0) { e.leap = null; e.lift = 0; e.hold = Math.max(e.hold || 0, .45); shake = Math.max(shake, 7); } return 0; }
   if (e.hold > 0) { if ((e.hold -= dt) <= 0) e.spin = null; return 0; }
   if (e.charge > 0) { e.charge -= dt; if (e.charge <= 0 && e.again-- > 0) rush(e); return e.charge > 1 ? 0 : wild ? 440 : 430; }
-  if ((e.st -= dt) <= 0) { const p = wild ? RAGE[e.boss.spr].plan : CALM[e.boss.spr]; e.st = wild ? Math.max(1.3, 2 - G.round * .015) : Math.max(1.4, 2.5 - G.round * .02); e.again = 0; e.move = p[e.pat++ % p.length]; RAGE_MOVES[e.move](e); }
+  if ((e.st -= dt) <= 0) { e.st = wild ? Math.max(1.3, 2 - G.round * .015) : Math.max(1.4, 2.5 - G.round * .02); e.again = 0; e.move = nextMove(e, wild ? RAGE[e.boss.spr].plan : CALM[e.boss.spr]); RAGE_MOVES[e.move](e); }
   return d < 16 ? 0 : sp;
 }
 
@@ -102,7 +102,7 @@ Object.assign(ATTACKS, {
 });
 FINAL_PLAN[0].push('marcha'); FINAL_PLAN[1].splice(3, 0, 'coroa'); FINAL_PLAN[2].splice(2, 0, 'marcha', 'coroa');
 VAZIO_PLAN[0].push('estocadas'); VAZIO_PLAN[1].splice(2, 0, 'estrela'); VAZIO_PLAN[2].splice(3, 0, 'estocadas', 'estrela');
-for (const [spr, a, b] of [['olho', 'olhares', 'pulsos'], ['serafim', 'cruzada', 'estrela']]) { const p = SUPREMOS.find(s => s.spr === spr).plan; p[0].push(a); p[1].splice(2, 0, b, a); p[2].splice(3, 0, a, b); }
+for (const [spr, a, b] of [['olho', 'olhares', 'pulsos'], ['serafim', 'cruzada', 'estrela']]) { const p = DUELOS.find(s => s.spr === spr).plan; p[0].push(a); p[1].splice(2, 0, b, a); p[2].splice(3, 0, a, b); }
 
 /* ===== Sons e mensagens ===== */
 Object.assign(BOSS_SND, {

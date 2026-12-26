@@ -41,7 +41,7 @@ const ATTACKS = {
   rings(e) { for (let k = 0; k < 3; k++) later(e, k * .85, () => { const gap = Math.atan2(P.y - e.y, P.x - e.x) + rand(-.9, .9); for (let i = 0; i < 36; i++) { const a = i / 36 * TAU, q = Math.atan2(Math.sin(a - gap), Math.cos(a - gap)); if (Math.abs(q) > .36) foe(e.x, e.y, a, 165, 13, '#ffb62e'); } snd('boom'); }); e.st += 1.5; e.hold = 2.2; },
 };
 /** Só acontece se o chefe continuar vivo e na mesma fase. */
-function later(e, t, fn) { const ph = e.phase; timers.push({ t, fn: () => { if (G.boss === e && e.phase === ph) fn(); } }); }
+function later(e, t, fn) { const ph = e.phase; timers.push({ t, golpe: 1, fn: () => { if (G.boss === e && e.phase === ph) fn(); } }); }
 function startDash(e) {
   snd('investida');
   const a = Math.atan2(P.y - e.y, P.x - e.x); e.cx = Math.cos(a); e.cy = Math.sin(a); e.wind = e.phase === 3 ? .5 : .65; e.charge = e.wind + .75;
@@ -60,7 +60,7 @@ function finalAI(e, dt, dx, dy, d, sp) {
   }
   if (e.charge > 0) { e.charge -= dt; if (e.charge <= 0 && --e.dashes > 0) startDash(e); return e.charge > .75 ? 0 : 520; }
   if (e.hold > 0) e.hold -= dt;
-  if ((e.st -= dt) <= 0) { const plan = (e.boss.plan || FINAL_PLAN)[e.phase - 1]; e.st = (e.boss.pace || [2.3, 2, 1.6])[e.phase - 1]; e.atkT = .55; e.move = plan[e.pat++ % plan.length]; ATTACKS[e.move](e); }
+  if ((e.st -= dt) <= 0) { const plan = (e.boss.plan || FINAL_PLAN)[e.phase - 1]; e.st = (e.boss.pace || [2.3, 2, 1.6])[e.phase - 1]; e.atkT = .55; e.move = nextMove(e, plan); ATTACKS[e.move](e); }
   return d < (e.spr.beast ? 16 : 45) || e.hold > 0 ? 0 : sp;
 }
 /** Área de fogo e perigos marcados no chão. */

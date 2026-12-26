@@ -1,5 +1,5 @@
 'use strict';
-/* Clima: chuva, neve e cinzas. É só visual (e o som da chuva): não muda dano nem velocidade.
+/* Clima: chuva, neve e cinzas. É só visual (a chuva também aumenta o temporal da trilha, em audio.js): não muda dano nem velocidade.
    Cada mapa diz o seu em THEMES: sky = { k: tipo, a: força, from: a partir de qual dos 5 rounds }.
    Tudo é desenhado por baixo dos tiros inimigos, para eles nunca ficarem escondidos. */
 const sky = { g: null, theme: null, k: null, a: 0 };
@@ -60,19 +60,3 @@ function drawWeather() {
   }
   g.restore();
 }
-
-/* Som da chuva: um chiado suave e contínuo, no volume dos efeitos. */
-let rainGain;
-function updateRainSound() {
-  if (!ac) return;
-  const goal = G.mode === 'play' && !document.hidden && sky.k === 'chuva' ? sky.a * .045 : 0;
-  if (!rainGain) {
-    if (!goal) return;
-    const n = ac.sampleRate * 4, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-    const s = ac.createBufferSource(), lo = ac.createBiquadFilter(), hi = ac.createBiquadFilter(); s.buffer = b; s.loop = true;
-    lo.type = 'lowpass'; lo.frequency.value = 3800; hi.type = 'highpass'; hi.frequency.value = 450;
-    rainGain = ac.createGain(); rainGain.gain.value = 0; s.connect(lo).connect(hi).connect(rainGain).connect(sfxBus); s.start();
-  }
-  rainGain.gain.setTargetAtTime(goal, ac.currentTime, .3);
-}
-document.addEventListener('visibilitychange', () => { if (document.hidden) updateRainSound(); });

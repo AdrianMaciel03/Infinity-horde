@@ -56,9 +56,9 @@ const CONQ = [
   { id: 'lich', n: 'Descanso Eterno', d: 'Derrote o Rei Lich 10 vezes', i: 'sp_necromante', c: '#54f0a5', goal: 10, v: () => st.bk.lich || 0, coins: 300 },
   { id: 'colosso', n: 'Quebra-Pedras', d: 'Derrote o Colosso Ancestral 6 vezes', i: 'martelo', c: '#ffb04a', goal: 6, v: () => st.bk.colosso || 0, coins: 400 },
   { id: 'hidra', n: 'Três de Uma Vez', d: 'Derrote a Hidra do Pântano 6 vezes', i: 'serpente', c: '#9be35a', goal: 6, v: () => st.bk.hidra || 0, coins: 400 },
-  { id: 'duelo', n: 'Duelista', d: 'Vença o Cavaleiro do Vazio 3 vezes', i: 'espada', c: '#b98aff', goal: 3, v: () => st.bk.vazio || 0, coins: 800 },
-  { id: 'abismo', n: 'Encarou o Abismo', d: 'Vença o Olho do Abismo', i: 'e_sombra', c: '#ff7ae8', goal: 1, v: () => st.bk.olho || 0, coins: 3000 },
-  { id: 'serafim', n: 'Queda das Seis Asas', d: 'Vença o Serafim Caído', i: 'coroa', c: '#ffe28a', goal: 1, v: () => st.bk.serafim || 0, coins: 8000 },
+  { id: 'duelo', n: 'Duelista', d: 'Vença 3 duelos', i: 'espada', c: '#b98aff', goal: 3, v: () => Math.max(st.duel || 0, st.bk.vazio || 0), coins: 800 },
+  { id: 'abismo', n: 'Encarou o Abismo', d: 'Vença o Olho do Abismo depois do round 30', i: 'e_sombra', c: '#ff7ae8', goal: 1, v: () => st.bk.olho || 0, coins: 3000 },
+  { id: 'serafim', n: 'Queda das Seis Asas', d: 'Vença o Serafim Caído depois do round 30', i: 'coroa', c: '#ffe28a', goal: 1, v: () => st.bk.serafim || 0, coins: 8000 },
   { id: 'lenda', n: 'Lenda Viva', d: 'Derrote Azgaroth 15 vezes', i: 'coroa', c: '#ff5a4a', goal: 15, v: () => save.wins || 0, coins: 4000 },
   { id: 'campeoes', n: 'Cinco Campeões', d: 'Derrote Azgaroth com 5 heróis diferentes', i: 'coroa', c: '#9fd8ff', goal: 5, v: () => Object.keys(st.hw).length, coins: 2500 },
   { id: 'relampago', n: 'Sem Conversa', d: 'Derrote um chefe em até 8 segundos', i: 'raio', c: '#8fdcff', goal: 1, v: () => st.fast, coins: 400 },
@@ -108,7 +108,7 @@ function noteKill(e) {
   if (P.sp || e.src === 'especial') st.spBest = Math.max(st.spBest, ++P.spk);
   cursedSoul(e); if (!e.boss) return;
   st.boss++; if (!G.bossHurt) st.perfect++; if (P.hp < P.maxHp * .1) st.close = 1; if (G.t - G.bossT <= 8) st.fast = 1;
-  if (e.boss.final) st.hw[save.hero] = 1; else st.bk[e.boss.spr] = (st.bk[e.boss.spr] || 0) + 1;
+  if (e.boss.final) st.hw[save.hero] = 1; else if (!e.boss.duel || G.round > FINAL_ROUND || e.boss.spr === 'vazio') st.bk[e.boss.spr] = (st.bk[e.boss.spr] || 0) + 1; // o duelo do round 23 é mais fácil
 }
 /** Começo de round: recordes de herói e rounds sem esquiva. */
 function noteRound() { G.bossT = G.t; if (G.round > 1) { G.noDash = (G.noDash || 0) + (G.dashed === st.dash ? 1 : 0); st.firm = Math.max(st.firm, G.noDash); } G.dashed = st.dash; if (G.round >= 10) st.r10[save.hero] = 1; }

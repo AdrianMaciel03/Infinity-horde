@@ -11,9 +11,17 @@ Icones: https://game-icons.net - CC BY 3.0 (https://creativecommons.org/licenses
 
 Efeitos sonoros: RPG Audio e Interface Sounds, de Kenney - CC0
   10 Free RPG Battle SFX, de Leohpaz (https://leohpaz.itch.io) - uso em projetos pessoais e comerciais permitido.
-Musicas dos chefes e do round 6 em diante: Boss Battle Music Pack Vol. 2, de alkakrab
+Musicas dos chefes: Boss Battle Music Pack Vol. 2, de alkakrab
   https://alkakrab.itch.io/fantasy-boss-battle-music-pack-vol-2 - uso comercial permitido.
-Musica dos rounds 1 a 4: 8 Bit Battle Loop, de Wolfgang_ - https://opengameart.org/content/8-bit-battle-loop - CC0
+Musicas do menu e dos mapas - todas CC0, do OpenGameArt (cortadas e convertidas):
+  Menu: Opening Theme (Action/Suspense), de Nene - https://opengameart.org/content/opening-theme-actionsuspense
+  Mapa 1: Determined Pursuit, de Emma_MA - https://opengameart.org/content/determined-pursuit-epic-orchestra-loop
+  Mapa 2: Laments of the War, de Cethiel - https://opengameart.org/content/laments-of-the-war
+  Mapa 3: Evil Approach, de Nene - https://opengameart.org/content/evil-approach
+  Mapa 4: A Legend Will Rise, de CodeManu - https://opengameart.org/content/a-legend-will-rise-orchestral
+  Mapa 5: Epic Boss Battle, de Juhani Junkala (SubspaceAudio) - https://opengameart.org/content/boss-battle-music
+  Mapa 6: War Theme, de Spring Spring - https://opengameart.org/content/war-theme
+Temporal por baixo das musicas (chuva e trovoes): feito com Rain + Long Thunder, creditado abaixo.
 Rugidos, fogo, trovao, veneno e magias - todos CC0, do OpenGameArt:
   80 CC0 creature SFX, 80 CC0 creature SFX #2, 80 CC0 RPG SFX e 40 CC0 water / splash / slime SFX, de rubberduck
   Monster Sound Effects Pack - https://opengameart.org/content/monster-sound-effects-pack

@@ -1,20 +1,36 @@
 'use strict';
 /* Duelos: só o herói e o chefe, numa arena sem horda e sem obstáculos. Usam as fases e a arena do chefe final (final.js).
-   Round 23: Cavaleiro do Vazio. Depois de Azgaroth (30), a cada 10 rounds vem um chefe supremo, cada vez mais forte.
+   No round 23 e, depois de Azgaroth (30), a cada 10 rounds vem um rival sorteado, cada vez mais forte.
    Todo golpe aparece antes no chão e tem saída; a dificuldade vem do ritmo e dos golpes em sequência. */
 const DUEL_ROUND = 23;
 const VAZIO_PLAN = [['corte', 'dash', 'giro', 'ondas'], ['sombra', 'ondas', 'corte', 'laminas', 'dash'], ['sombra', 'giro', 'laminas', 'dash', 'ondas', 'corte']];
-/* hp: vezes a vida base; bite: menor e maior dano de cada golpe, em partes da vida máxima; pace: segundos entre golpes por fase */
-const DUELO = { spr: 'vazio', name: 'Cavaleiro do Vazio', c: '#a06bff', el: 'sombra', arena: true, duel: true, hp: 3.6, least: 11, bite: [.12, .32], pace: [2.2, 1.9, 1.6], spd: 78, coins: 300, plan: VAZIO_PLAN, roar: ['A lâmina despertou!', 'O vazio tomou conta dele!'] };
-const SUPREMOS = [
-  { spr: 'olho', name: 'Olho do Abismo', c: '#e04ad0', el: 'sombra', arena: true, duel: true, hp: 6, least: 16, bite: [.15, .36], pace: [2.1, 1.75, 1.45], spd: 58, coins: 900, roar: ['O Olho viu você!', 'O Abismo se abriu!'],
+/* Quem são os três rivais de duelo. Qual deles aparece em cada round é sorteado a cada partida; a força vem do round (DEGRAU). */
+const DUELOS = [
+  { spr: 'vazio', name: 'Cavaleiro do Vazio', c: '#a06bff', el: 'sombra', spd: 84, plan: VAZIO_PLAN, roar: ['A lâmina despertou!', 'O vazio tomou conta dele!'] },
+  { spr: 'olho', name: 'Olho do Abismo', c: '#e04ad0', el: 'sombra', spd: 58, roar: ['O Olho viu você!', 'O Abismo se abriu!'],
     plan: [['raio', 'cacada', 'spiral', 'piscar'], ['grade', 'raio', 'piscar', 'cacada', 'rings'], ['raio', 'grade', 'rings', 'piscar', 'cacada', 'spiral']] },
-  { ...DUELO, name: 'Cavaleiro do Vazio, o Desperto', hp: 7, least: 18, bite: [.17, .4], pace: [1.8, 1.5, 1.2], spd: 92, coins: 1300 },
-  { spr: 'serafim', name: 'Serafim Caído', c: '#ffd061', el: 'fogo', arena: true, duel: true, hp: 8.5, least: 21, bite: [.2, .44], pace: [1.8, 1.5, 1.2], spd: 72, coins: 2000, roar: ['Seis asas, um só castigo!', 'O julgamento começou!'],
+  { spr: 'serafim', name: 'Serafim Caído', c: '#ffd061', el: 'fogo', spd: 70, roar: ['Seis asas, um só castigo!', 'O julgamento começou!'],
     plan: [['lancas', 'rings', 'dash', 'julgamento'], ['roda', 'lancas', 'julgamento', 'penas', 'dash'], ['julgamento', 'roda', 'penas', 'lancas', 'dash', 'rings']] },
 ];
+/* Força do duelo: round 23 e depois 40, 50 e 60 de cada volta.
+   hp: vezes a vida base; bite: menor e maior dano de cada golpe, em partes da vida máxima; pace: segundos entre golpes por fase */
+const DEGRAU = [
+  { hp: 3.6, least: 11, bite: [.12, .32], pace: [2.2, 1.9, 1.6], coins: 300 },
+  { hp: 6, least: 16, bite: [.15, .36], pace: [2.1, 1.75, 1.45], coins: 900 },
+  { hp: 7, least: 18, bite: [.17, .4], pace: [1.8, 1.5, 1.2], coins: 1300 },
+  { hp: 8.5, least: 21, bite: [.2, .44], pace: [1.8, 1.5, 1.2], coins: 2000 },
+].map(d => ({ arena: true, duel: true, ...d }));
+/** Ordem dos rivais em cada volta (0 = o do round 23), sem repetir o último. */
+function rivais(volta) {
+  if (!G?.seed) return volta ? [DUELOS[1], DUELOS[0], DUELOS[2]] : DUELOS; // partida guardada antes do sorteio
+  const l = DUELOS.map((d, k) => [cellHash(G.seed * 1.7 + k * 5.1, volta * 4.3 + 9), d]).sort((a, b) => a[0] - b[0]).map(o => o[1]);
+  if (volta) { const antes = rivais(volta - 1)[volta === 1 ? 0 : 2]; if (antes === l[0]) [l[0], l[1]] = [l[1], l[0]]; } return l;
+}
 /** Qual duelo acontece neste round; o quarto da volta é Azgaroth de novo (70, 110...). */
-function duelFor(r) { return r === DUEL_ROUND ? DUELO : r > FINAL_ROUND && r % 10 === 0 ? SUPREMOS[(r / 10 - 4) % 4] || null : null; }
+function duelFor(r) {
+  if (r === DUEL_ROUND) return { ...DEGRAU[0], ...rivais(0)[0] };
+  if (r <= FINAL_ROUND || r % 10) return null; const n = r / 10 - 4, i = n % 4; return i < 3 ? { ...DEGRAU[i + 1], ...rivais(Math.floor(n / 4) + 1)[i] } : null;
+}
 /** Voltas completas pelos supremos: cada uma dá uma estrela. */
 const lapOf = r => r > FINAL_ROUND ? Math.floor((r - (duelFor(r) ? 40 : 30)) / 40) : 0;
 

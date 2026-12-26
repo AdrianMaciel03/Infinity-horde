@@ -86,7 +86,7 @@ function newGame(run) { // run = partida guardada
   enemies = []; shots = []; foeShots = []; gems = []; fx = []; parts = []; texts = []; zones = []; timers = [];
   clearVfx(); cam.x = cam.y = 0; solidKey = '';
   resetSpecial(); addWeapon(HEROES[save.hero].weapon, 1);
-  if (run) loadRun(run); else { dropRun(); nextRound(); }
+  if (run) loadRun(run); else { dropRun(); for (let i = 0; i < 40 && [commonBoss(5).spr, duelFor(DUEL_ROUND).spr].some(s => save.ultimos?.includes(s)); i++) G.seed = 1 + Math.floor(rand(9999)); save.ultimos = [commonBoss(5).spr, duelFor(DUEL_ROUND).spr]; nextRound(); } // nunca começa como a partida anterior
 }
 function nextRound() {
   G.round++; noteRound(); noteNovo(); if (G.round > 1) { settle(); store(); } G.rk = 0; G.rest = 0; for (const o of gems) if (o.k === 'chest') o.pull = true;
@@ -479,7 +479,7 @@ function update(dt, mv = moveInput()) {
   turnHero(dt, mv[0] || mv[1]);
   runPowers(dt); updateSpecial(dt);
   for (let i = timers.length; i--;) if ((timers[i].t -= dt) <= 0) timers.splice(i, 1)[0].fn();
-  updateTurrets(dt); moveShots(dt); updateFinal(dt); updateThreats(dt); if (G.mode !== 'play') return; updateZones(dt); updateGems(dt); if (G.mode !== 'play') return; updateVfx(dt);
+  updateTurrets(dt); moveShots(dt); updateFinal(dt); updateThreats(dt); updateVivos(dt); if (G.mode !== 'play') return; updateZones(dt); updateGems(dt); if (G.mode !== 'play') return; updateVfx(dt);
   for (const l of [fx, parts, texts]) for (let i = l.length; i--;) if ((l[i].t -= dt) <= 0) { l[i] = l[l.length - 1]; l.pop(); }
   for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .93; p.vy *= .93; }
   for (const t of texts) t.y -= 42 * dt;
@@ -605,7 +605,7 @@ function render() {
     if (e.slow > 0 || e.dotT > 0) drawStatus(e);
     if (e.elite) { g.fillStyle = '#300'; g.fillRect(e.x - 22, e.y - e.r * 2, 44, 5); g.fillStyle = '#ffc93c'; g.fillRect(e.x - 22, e.y - e.r * 2, 44 * Math.max(0, e.hp / e.max), 5); }
   }
-  drawDrops(); drawSmoke(); drawNight(); drawFinal(); drawRainMarks(); drawThreats(); drawFoeMarks();
+  drawDrops(); drawSmoke(); drawNight(); drawFinal(); drawRainMarks(); drawThreats(); drawVivos(); drawFoeMarks();
   g.globalCompositeOperation = 'lighter';
   drawHeld(true); drawSpec('meio'); fxBegin(); drawHeld(false); for (const s of shots) if (seen(s)) drawShot(s); for (const f of fx) if (f.k === 'mark') drawMeteor(f); else if (f.see && f.k !== 'warn' && f.k !== 'puff' && f.k !== 'cura' && seen(f.x === undefined ? P : f, f.k === 'bolt' ? 400 : f.r)) drawFx(f);
   drawRainRocks(); drawHitFx(); drawSparks(); fxEnd();
@@ -740,7 +740,7 @@ function step(t) {
   if (save.fx === 'auto' && G.mode === 'play' && gap < 250) tuneFx(gap);
   if (G.mode === 'play') update(dt);
   if (G.mode === 'play') { updateNight(dt); updateWeather(dt); }
-  tickRun(real); tickConq(real); updateMusic(real); updateRainSound();
+  tickRun(real); tickConq(real); updateMusic(real);
   render(); if (P) hud();
 }
 Object.assign(WEAPONS, NEW_WEAPONS); Object.assign(HEROES, NEW_HEROES);

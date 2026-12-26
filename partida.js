@@ -32,6 +32,7 @@ function loadRun(r) {
   G.duel = duelFor(G.round); G.theme = THEMES[mapIndex(G.round) % THEMES.length]; prepareBosses();
   if (r.boss) {
     const hurt = G.bossHurt; spawnBoss(); const b = G.boss, { hp, ...rest } = r.boss; Object.assign(b, plain(rest), { hp: b.max * hp, immune: 0, st: 2 }); G.bossHurt = hurt;
+    if (b.base) b.name = b.base + ' · Fase ' + b.phase; // o rival pode ter mudado desde que a partida foi guardada
     if (r.arena) G.arena = { ...r.arena };
   }
   for (const [type, x, y, elite, hp] of r.foes) { const e = addEnemy(type, x, y, !!elite); e.hp = e.max * hp / 1000; }

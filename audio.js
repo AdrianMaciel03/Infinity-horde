@@ -130,7 +130,7 @@ const MAGIC_GAP = { cajado: .3, e_raio: .8, e_fogo: .35, e_gelo: .3, e_veneno: .
 
 /* ===== Música ===== */
 // volume de cada faixa, para todas soarem parecidas
-const TRACKS = { mapa1: .5, mapa2: .45, mapa3: .41, mapa4: .62, mapa5: .37, mapa6: .28, dragao1: .56, dragao2: .46, aranha1: .42, aranha2: .36, lich1: .42, lich2: .47, final1: .6, final2: .38, final3: .4 }, players = {};
+const TRACKS = { abertura: .32, temporal: .5, mapa1: .3, mapa2: .26, mapa3: .58, mapa4: .24, mapa5: .145, mapa6: .26, dragao1: .56, dragao2: .46, aranha1: .42, aranha2: .36, lich1: .42, lich2: .47, final1: .6, final2: .38, final3: .4 }, players = {};
 const MAP_TRACK = ['mapa1', 'mapa2', 'mapa3', 'mapa4', 'mapa5', 'mapa6']; // uma por mapa, de 5 em 5 rounds
 const BOSS_TRACK = { dragon: ['dragao1', 'dragao2'], spiderQueen: ['aranha1', 'aranha2'], lich: ['lich1', 'lich2'], colosso: ['dragao1', 'dragao2'], hidra: ['aranha1', 'aranha2'],
   vazio: ['lich1', 'lich2', 'final3'], olho: ['aranha1', 'aranha2', 'final2'], serafim: ['final1', 'final2', 'final3'], demon: ['final1', 'final2', 'final3'] };
@@ -140,8 +140,10 @@ const player = k => { if (!players[k]) { const a = players[k] = new Audio(`music
 function wantedTrack() {
   if (G.mode === 'over') return null;
   if (P && G.boss) return BOSS_TRACK[G.boss.boss.spr][bossPart(G.boss)];
-  return P ? MAP_TRACK[mapIndex(G.round) % MAP_TRACK.length] : 'mapa1';
+  return P ? MAP_TRACK[mapIndex(G.round) % MAP_TRACK.length] : 'abertura';
 }
+/** Chuva e trovões por baixo de qualquer música: mais fortes quando chove no mapa, mais baixos contra os chefes. */
+const storm = () => P && G.boss ? .6 : .75 + (P && sky.k === 'chuva' ? .25 * sky.a : 0);
 // o iPhone ignora o volume das músicas: lá elas passam pelo mesmo caminho dos efeitos, que obedece
 const FIXED_VOL = (() => { try { const a = new Audio(); a.volume = .5; return a.volume !== .5; } catch { return false; } })();
 function setVol(a, v) {
@@ -153,10 +155,10 @@ function setVol(a, v) {
 function updateMusic(dt) {
   if (!ac) return;
   const want = wantedTrack(), quiet = G.mode === 'play' ? 1 : G.mode === 'menu' ? .55 : .4;
-  if (want) player(want);
+  if (want) { player(want); player('temporal'); }
   if (P && G.boss) { const next = BOSS_TRACK[G.boss.boss.spr][bossPart(G.boss) + 1]; if (next) player(next); } // já deixa a próxima carregada
   for (const k in players) {
-    const a = players[k], goal = k === want ? quiet : 0; a.level += clamp(goal - a.level, -dt * 1.1, dt * .8);
+    const a = players[k], goal = k === want ? quiet : want && k === 'temporal' ? quiet * storm() : 0; a.level += clamp(goal - a.level, -dt * 1.1, dt * .8);
     setVol(a, clamp(save.mute ? 0 : a.level * save.vm * save.vm * TRACKS[k] * 1.6, 0, 1));
     if (a.level <= 0 && !a.paused) { a.pause(); a.currentTime = 0; }
     else if (goal > 0 && a.paused && !a.trying && !document.hidden) { a.trying = true; a.play().catch(() => {}).finally(() => setTimeout(() => a.trying = false, 500)); }
