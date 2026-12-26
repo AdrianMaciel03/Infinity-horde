@@ -102,7 +102,7 @@ function showGear() {
   const bag = save.items.filter(i => !isWorn(i)).sort((a, b) => b.r - a.r || gearPower(b) - gearPower(a));
   $('gcount').textContent = `Mochila ${bag.length}/${BAG_MAX}`;
   $('gbag').replaceChildren(...bag.map(i => gearButton(i)));
-  if (!bag.length) $('gbag').innerHTML = `<p class="help">${save.items.length ? 'Nada guardado. Todos os seus itens estão em uso.' : 'Você ainda não tem equipamentos.<br>Todo chefe, a cada 5 rounds, solta um baú. Elites também podem soltar.'}</p>`;
+  if (!bag.length) $('gbag').innerHTML = `<p class="help">${save.items.length ? 'Nada guardado. Todos os seus itens estão em uso.' : 'Você ainda não tem equipamentos.<br>O primeiro chefe, no round 5, sempre solta um. Depois eles ficam raros: procure os tesouros lendários.'}</p>`;
   const common = bag.filter(i => i.r === 0), total = common.reduce((s, i) => s + sellValue(i), 0);
   $('btnSellAll').hidden = !common.length; $('btnSellAll').innerHTML = askSell === 'all' ? `Confirmar: vender ${common.length} por ${fmt(total)}` : `Vender comuns ${ico('moeda', '#ffd347')} ${fmt(total)}`;
   $('btnSellAll').onclick = () => { if (askSell !== 'all') askSell = 'all'; else { for (const i of common) removeItem(i); save.coins += total; askSell = null; snd('buy'); store(); } showGear(); };
@@ -123,7 +123,7 @@ function gearDetail(it) {
 const done = () => { askSell = null; store(); showGear(); };
 function gearBadge() {
   const n = save.items.filter(i => i.isNew).length;
-  $('btnGear').innerHTML = `${ico('bau', '#ffb62e')} Equipamentos${n ? ` <b class="badge">${n} ${n > 1 ? 'novos' : 'novo'}</b>` : ''}`;
+  $('btnGear').innerHTML = `${ico('mochila', '#ffb62e')} Equipamentos${n ? ` <b class="badge">${n} ${n > 1 ? 'novos' : 'novo'}</b>` : ''}`;
 }
 function setupGear() {
   $('btnGear').onclick = showGear;

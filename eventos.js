@@ -3,8 +3,8 @@
    O evento em andamento fica em G.ev; os três saem de um saquinho embaralhado, então nenhum se repete demais. */
 const EV = {
   bau: { n: 'Baú guardado!', d: 'Derrote os guardas e abra o baú', t: 45, i: 'bau', c: '#ffc24a', far: 1 },
-  meteoros: { n: 'Chuva de meteoros!', d: 'Saia dos círculos vermelhos', t: 10, i: 'meteoro', c: '#ff7a3a' },
-  mercador: { n: 'Mercador por perto!', d: 'Gaste as moedas desta partida', t: 45, i: 'moeda', c: '#7fe0a0', far: 1 },
+  meteoros: { n: 'Chuva de meteoros!', d: 'Saia dos círculos vermelhos', t: 10, i: 'c_cadente', c: '#ff7a3a' },
+  mercador: { n: 'Mercador por perto!', d: 'Gaste as moedas desta partida', t: 45, i: 'c_sacola', c: '#7fe0a0', far: 1 },
 };
 const EV_ART = {};
 
@@ -56,8 +56,8 @@ function onPost(e) {
   return !ev.wake;
 }
 function openEventChest(ev) {
-  st.evBau++; for (let i = 0; i < 8; i++) drop('coin', ev.x + rand(-34, 34), ev.y + rand(8, 34), 2 + Math.floor(G.round / 3));
-  drop('heart', ev.x, ev.y + 26, 1); if (Math.random() < .5) openChest(0); else snd('coin');
+  st.evBau++; drop('coin', ev.x + rand(-34, 34), ev.y + rand(8, 34), 8 * (2 + Math.floor(G.round / 3)));
+  drop('heart', ev.x, ev.y + 26, 1); if (Math.random() < .15) openChest(0); else snd('coin');
   explosionVfx(ev.x, ev.y - 14, 26, 'luz', EV.bau.c); endEvent();
 }
 
@@ -86,11 +86,11 @@ const priceOf = p => Math.round(p * (.6 + G.round * .1) / 5) * 5;
 function makeStock() {
   const w = pick(P.weapons), miss = P.weapons.map(o => partnerOf(o.id)).filter(id => !weaponLv(id)), m = miss.length ? pick(miss) : null;
   const all = [
-    { i: ico('vida', '#ff5b70'), n: 'Poção Grande', d: 'Recupera toda a vida.', p: 25, f: () => { P.hp = P.maxHp; snd('heal'); } },
+    { i: ico('pocao', '#ff5b70'), n: 'Poção Grande', d: 'Recupera toda a vida.', p: 25, f: () => { P.hp = P.maxHp; snd('heal'); } },
     upgradeItem(w),
     { i: ico('dado', '#c9d6f2'), n: 'Dados da Sorte', d: '+2 trocas de cartas.', p: 20, f: () => G.rerolls += 2 },
-    { i: ico('sp_' + save.hero, spec().c), n: 'Frasco de Energia', d: 'Recarrega o especial na hora.', p: 20, f: () => P.spCd = 0 },
-    { i: ico('bau', '#c98d4a'), n: 'Caixa Misteriosa', d: 'Um equipamento de raridade aleatória.', p: 90, f: () => openChest(0) },
+    { i: ico('pilha_raio', '#6fd8ff'), n: 'Frasco de Energia', d: 'Recarrega o especial na hora.', p: 20, f: () => P.spCd = 0 },
+    { i: ico('presente', '#c98d4a'), n: 'Caixa Misteriosa', d: 'Um equipamento de raridade aleatória.', p: 90, f: () => openChest(0) },
   ];
   if (m && !fullArms()) all.push({ nova: m, i: WEAPONS[m].i, n: WEAPONS[m].n, d: `Arma nova. Combina com ${WEAPONS[partnerOf(m)].n}.`, p: 55, f: () => addWeapon(m, 1) });
   return all.sort(() => Math.random() - .5).slice(0, 3).map(o => ({ ...o, p: priceOf(o.p) }));

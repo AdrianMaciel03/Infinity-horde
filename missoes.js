@@ -2,13 +2,13 @@
 /* Missões curtas durante o round: um objetivo por vez, com tempo contado. Falhar não custa nada.
    A missão em andamento fica em G.mis; G.misT conta até a próxima e G.misF quantas foram cumpridas na partida. */
 const MIS = {
-  barris: { n: 'Demolição', i: 'e_fogo', c: '#ff8a4a', t: 45, meta: () => 3, d: m => `Exploda ${m.meta} barris`, pode: () => barrisPerto(900).length >= 5 },
-  intocavel: { n: 'Intocável', i: 'escudo', c: '#a9c4e6', t: 20, meta: () => 0, d: () => 'Fique 20 segundos sem levar dano' },
-  massacre: { n: 'Massacre', i: 'caveira', c: '#ff6a7e', t: 22, meta: () => Math.round(Math.min(60, 10 + G.round * 1.6)), d: m => `Derrote ${m.meta} inimigos em ${m.t} segundos` },
-  altar: { n: 'Altar antigo', i: 'e_luz', c: '#ffe27a', t: 50, meta: () => 12, d: () => 'Fique dentro do círculo até ele acender' },
-  cacada: { n: 'Caçada', i: 'olho', c: '#ffc93c', t: 45, meta: () => 1, d: () => 'Derrote o elite marcado' },
+  barris: { n: 'Demolição', i: 'bomba', c: '#ff8a4a', t: 45, meta: () => 3, d: m => `Exploda ${m.meta} barris`, pode: () => barrisPerto(900).length >= 5 },
+  intocavel: { n: 'Intocável', i: 'c_intacto', c: '#a9c4e6', t: 20, meta: () => 0, d: () => 'Fique 20 segundos sem levar dano' },
+  massacre: { n: 'Massacre', i: 'c_garras', c: '#ff6a7e', t: 22, meta: () => Math.round(Math.min(60, 10 + G.round * 1.6)), d: m => `Derrote ${m.meta} inimigos em ${m.t} segundos` },
+  altar: { n: 'Altar antigo', i: 'altar', c: '#ffe27a', t: 50, meta: () => 12, d: () => 'Fique dentro do círculo até ele acender' },
+  cacada: { n: 'Caçada', i: 'mira', c: '#ffc93c', t: 45, meta: () => 1, d: () => 'Derrote o elite marcado' },
 };
-const ALTAR_R = 115, MIS_CAIXA = 3; // a cada 3 missões, um equipamento
+const ALTAR_R = 115, MIS_CAIXA = 8; // a cada 8 missões, um equipamento
 
 /** Barris que ainda não explodiram até uma distância do herói, do mais perto ao mais longe. */
 function barrisPerto(R) {

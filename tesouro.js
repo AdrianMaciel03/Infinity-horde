@@ -39,8 +39,8 @@ function updateTesouro(dt) {
 }
 function abreTesouro(t) {
   G.abertos = (G.abertos || ';') + t.key; G.tes = null; G.tesT = 2; solidKey = ''; ROTA.t = -1;
-  for (let i = 0; i < 10; i++) drop('coin', t.x + rand(-40, 40), t.y + rand(-10, 34), 2 + Math.floor(G.round / 3));
-  drop('xp', t.x, t.y + 20, Math.ceil(P.need * .3)); drop('heart', t.x + 14, t.y + 26, 1); openChest(t.leg ? 2 : 0); explosionVfx(t.x, t.y - 14, 26, 'luz', t.leg ? LEG_C : TES_C); banner(t.leg ? 'Lendário!' : 'Tesouro!', t.leg ? 'O guardião caiu e o prêmio é seu' : 'As ruínas guardam outros');
+  drop('coin', t.x - 20, t.y + 26, 10 * (2 + Math.floor(G.round / 3)));
+  drop('xp', t.x, t.y + 20, Math.ceil(P.need * .3)); drop('heart', t.x + 14, t.y + 26, 1); if (t.leg || Math.random() < .25) openChest(t.leg ? 2 : 0); explosionVfx(t.x, t.y - 14, 26, 'luz', t.leg ? LEG_C : TES_C); banner(t.leg ? 'Lendário!' : 'Tesouro!', t.leg ? 'O guardião caiu e o prêmio é seu' : 'As ruínas guardam outros');
 }
 /** Coluna de luz do baú lendário e marca do guardião. */
 function drawTesouro() {

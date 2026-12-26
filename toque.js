@@ -59,7 +59,7 @@ function touchLabels() {
   $('btnTela').innerHTML = ico(telaEmPe() ? 'tela_pe' : 'tela_deitada') + ' Tela: ' + (telaEmPe() ? 'em pé' : 'deitada');
   $('btnSide').innerHTML = `${ico('botoes')} Botões: ${save.left ? 'esquerda' : 'direita'}`; $('btnVib').innerHTML = `${ico('vibra')} Vibração: ${save.vib === false ? 'desligada' : 'ligada'}`;
   rootEl.classList.toggle('lefty', !!save.left);
-  for (const b of document.querySelectorAll('.full')) b.innerHTML = ico('area') + ' ' + (isFull() ? 'Sair da tela cheia' : 'Tela cheia');
+  for (const b of document.querySelectorAll('.full')) b.innerHTML = ico('cheia') + ' ' + (isFull() ? 'Sair da tela cheia' : 'Tela cheia');
 }
 function setupToque() {
   for (const b of document.querySelectorAll('.full')) { b.hidden = !TOUCH || !goFull; b.onclick = toggleFull; }

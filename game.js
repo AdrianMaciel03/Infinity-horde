@@ -82,7 +82,7 @@ function newGame(run) { // run = partida guardada
   };
   for (const u of PERMA) u.fn(P, upDe(save.hero)[u.id] || 0);
   applyGear(P); HEROES[save.hero].apply(P); P.hp = P.maxHp;
-  G = { mode: 'play', t: 0, round: 0, kills: 0, rk: 0, quota: 0, coins: 0, spawnT: 0, formT: 9, boss: null, rest: 0, pend: [], dmg: {}, rerolls: 2 + P.moreRerolls, found: [], haz: [], arena: null, final: false, won: false, chestRound: 0, night: 0, fade: 0, best0: save.best, paid: 0, seed: 1 + Math.floor(rand(9999)) };
+  G = { mode: 'play', t: 0, round: 0, kills: 0, rk: 0, quota: 0, coins: 0, spawnT: 0, formT: 9, boss: null, rest: 0, pend: [], dmg: {}, rerolls: 2 + P.moreRerolls, found: [], haz: [], arena: null, final: false, won: false, night: 0, fade: 0, best0: save.best, paid: 0, seed: 1 + Math.floor(rand(9999)) };
   enemies = []; shots = []; foeShots = []; gems = []; fx = []; parts = []; texts = []; zones = []; timers = [];
   clearVfx(); cam.x = cam.y = 0; solidKey = '';
   resetSpecial(); addWeapon(HEROES[save.hero].weapon, 1);
@@ -225,13 +225,13 @@ function kill(e) {
   drop('xp', e.x, e.y, e.xp);
   if (e.elite || Math.random() < .05) drop('coin', e.x + 8, e.y, (e.elite ? 8 : 1) + Math.floor(G.round / 6));
   if (Math.random() < (e.elite ? .25 : .0035)) drop('heart', e.x - 8, e.y, 1);
-  if (e.elite && !e.boss && G.chestRound !== G.round && Math.random() < .04) { G.chestRound = G.round; drop('chest', e.x, e.y, 0); }
   if (Math.random() < .002) drop('mag', e.x, e.y + 8, 1);
   if (e.boss) {
     foeShots = []; P.inv = Math.max(P.inv, 1); G.boss = null; shake = 14; if (e.boss.duel) duelDefeated(e); else if (e.boss.final) finalDefeated(e); G.slow = calm ? 0 : .45;
     for (let i = 1; i < 8; i++) { const x = e.x + rand(-60, 60), y = e.y + rand(-60, 60); timers.push({ t: i * .1, fn: () => { fx.push({ k: 'boom', x, y, r: 60, t: .32, m: .32, c: e.boss.c }); explosionVfx(x, y, 60, 'fogo', e.boss.c); } }); } snd('boss', 300, 40, .9, 'sawtooth', .1); roar(e);
-    for (let i = 0; i < 14; i++) drop('coin', e.x + rand(-70, 70), e.y + rand(-70, 70), 3 + G.round);
-    drop('chest', e.x, e.y, e.boss.arena ? 2 : 1); drop('heart', e.x, e.y + 20, 1); drop('mag', e.x, e.y - 20, 1);
+    for (let i = 0; i < 4; i++) drop('coin', e.x + rand(-70, 70), e.y + rand(-70, 70), Math.round((3 + G.round) * 3.5));
+    if (e.boss.arena || G.round <= 5 || Math.random() < .3) drop('chest', e.x, e.y, e.boss.arena ? 2 : 1); // certo no primeiro chefe e nas lutas finais
+    drop('heart', e.x, e.y + 20, 1); drop('mag', e.x, e.y - 20, 1);
   }
   trigger('kill');
 }
@@ -246,6 +246,9 @@ function hurt(d, who, how, top) { // top = parte máxima da vida que este golpe 
   if (P.hp <= 0) P.phoenix ? phoenix() : gameOver();
 }
 function drop(k, x, y, v) {
+  if (k === 'xp' || k === 'coin') { // menos coisas no chão: soma no que já caiu ali perto, sem perder valor
+    const R = k === 'xp' ? 120 : 160, o = gems.find(o => o.k === k && !o.pull && !o.got && Math.abs(o.x - x) < R && Math.abs(o.y - y) < R); if (o) { o.v += v; return; }
+  }
   if (k === 'xp' && gems.length > 260) { // chão cheio: soma no cristal mais perto, para a experiência não ir parar longe
     let b = null, bd = Infinity; for (const o of gems) if (o.k === 'xp') { const d = (o.x - x) ** 2 + (o.y - y) ** 2; if (d < bd) { bd = d; b = o; } }
     if (b) { b.v += v; return; }
@@ -381,6 +384,8 @@ function genPower() {
     dmg: (12 + G.round * 2.6 + G.round ** 1.6 * .3) * RAR[rar].m * F.m * T.k(v) * q * BAL.pow,
     name: `${pick(F.n)} de ${ELEM[el].n} ${Math.random() < .5 ? T.s : pick(ADJ)}` };
 }
+/** Ícone do poder: o desenho é a forma, a cor é o elemento. */
+const powIco = p => ico('f_' + p.form, ELEM[p.el].c);
 const powerDesc = p => `${TRIG[p.trig].d(p.v)}, ${FORM[p.form].d(p)}. ${ELEM[p.el].n} ${ELEM[p.el].d}. Dano ${fmt(pd(p) * P.might)}.`;
 function trigger(kind) {
   if (!P) return;
@@ -420,8 +425,8 @@ function levelCard() {
   const s = pick(STATS), v = s.v * R.m; return { key: s.n, i: s.i, n: s.n, d: s.d(v), rar, f: () => s.f(v) };
 }
 function powerCard() {
-  if (P.powers.length > 2 && Math.random() < (P.powers.length > 9 ? .7 : .3)) { const p = pick(P.powers); return { key: p.id, i: ELEM[p.el].i, n: p.name, d: `Fortalecer: nível ${p.lv} → ${p.lv + 1}. ` + powerDesc({ ...p, lv: p.lv + 1 }), rar: p.rar, f: () => { p.lv++; slotsDirty = true; } }; }
-  const p = genPower(); return { key: p.name, i: ELEM[p.el].i, n: p.name, d: powerDesc(p), rar: p.rar, f: () => { P.powers.push(p); slotsDirty = true; } };
+  if (P.powers.length > 2 && Math.random() < (P.powers.length > 9 ? .7 : .3)) { const p = pick(P.powers); return { key: p.id, i: powIco(p), n: p.name, d: `Fortalecer: nível ${p.lv} → ${p.lv + 1}. ` + powerDesc({ ...p, lv: p.lv + 1 }), rar: p.rar, f: () => { p.lv++; slotsDirty = true; } }; }
+  const p = genPower(); return { key: p.name, i: powIco(p), n: p.name, d: powerDesc(p), rar: p.rar, f: () => { P.powers.push(p); slotsDirty = true; } };
 }
 function openCards() {
   G.mode = 'cards'; G.cardKind = G.pend[0]; stick.on = false; dealCards();
@@ -660,11 +665,11 @@ function hud() {
   $('bossbar').hidden = !G.boss; if (G.boss) { put('bossname', G.boss.name + (G.boss.phase === 2 && !G.boss.boss.arena ? ' · Fúria' : '')); $('bossbar').classList.toggle('three', !!G.boss.boss.arena); $('bossfill').style.width = Math.max(0, G.boss.hp / G.boss.max) * 100 + '%'; }
   $('dashfill').style.height = clamp(P.dashCd / P.dashMax, 0, 1) * 100 + '%';
   hudSpecial(); hudMissao();
-  if (slotsDirty) { slotsDirty = false; $('slots').innerHTML = P.weapons.map(w => `<div class="slot${combo(comboOf(w.id)[0]) ? ' mixed' : ''}" style="--c:${stars(w) ? '#ffb62e' : '#8fa3cc'}">${WEAPONS[w.id].i}<b>${w.lv}</b></div>`).join('') + P.powers.slice(-SHOW_POW).map(p => `<div class="slot" style="--c:${RAR[p.rar].c}">${ELEM[p.el].i}<b>${p.lv}</b></div>`).join('') + (P.powers.length > SHOW_POW ? `<div class="slot">+${P.powers.length - SHOW_POW}</div>` : ''); }
+  if (slotsDirty) { slotsDirty = false; $('slots').innerHTML = P.weapons.map(w => `<div class="slot${combo(comboOf(w.id)[0]) ? ' mixed' : ''}" style="--c:${stars(w) ? '#ffb62e' : '#8fa3cc'}">${WEAPONS[w.id].i}<b>${w.lv}</b></div>`).join('') + P.powers.slice(-SHOW_POW).map(p => `<div class="slot" style="--c:${RAR[p.rar].c}">${powIco(p)}<b>${p.lv}</b></div>`).join('') + (P.powers.length > SHOW_POW ? `<div class="slot">+${P.powers.length - SHOW_POW}</div>` : ''); }
 }
 function banner(a, b) { const e = $('banner'); e.innerHTML = `${a}<small>${b}</small>`; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
 function buildHtml() {
-  return `<b>Atributos</b><br>Dano ${pct(P.might)} · Vel. de ataque ${pct(P.haste)} · Área ${pct(P.area)} · Crítico ${pct(P.crit)} ×${dec(P.critD.toFixed(1))}<br>Vida ${Math.min(Math.ceil(P.hp), Math.round(P.maxHp))}/${Math.round(P.maxHp)} · Regeneração ${dec(P.regen.toFixed(1))}/s · Armadura ${Math.round(P.armor)}<br><br><b>Especial${TOUCH ? '' : ' (tecla E)'}</b><br>${ico('sp_' + save.hero, spec().c)} ${spec().n}: ${spec().d}<br><br><b>Armas (${P.weapons.length} de ${MAX_WEAPONS})</b><br>${P.weapons.map(w => `${WEAPONS[w.id].i} ${weaponName(w)} · nível ${w.lv}${isMain(w) && G.round > 1 ? ` · arma do herói: +${pct(mainBonus())} de dano` : ''}`).join('<br>')}<br><br>${comboHtml()}<b>Poderes (${P.powers.length})</b><br>${P.powers.map(p => `${ELEM[p.el].i} <span style="color:${RAR[p.rar].c}">${p.name}</span> · nível ${p.lv}<br><small>${powerDesc(p)}</small>`).join('<br>') || 'Conclua um round para ganhar o primeiro.'}`;
+  return `<b>Atributos</b><br>Dano ${pct(P.might)} · Vel. de ataque ${pct(P.haste)} · Área ${pct(P.area)} · Crítico ${pct(P.crit)} ×${dec(P.critD.toFixed(1))}<br>Vida ${Math.min(Math.ceil(P.hp), Math.round(P.maxHp))}/${Math.round(P.maxHp)} · Regeneração ${dec(P.regen.toFixed(1))}/s · Armadura ${Math.round(P.armor)}<br><br><b>Especial${TOUCH ? '' : ' (tecla E)'}</b><br>${ico('sp_' + save.hero, spec().c)} ${spec().n}: ${spec().d}<br><br><b>Armas (${P.weapons.length} de ${MAX_WEAPONS})</b><br>${P.weapons.map(w => `${WEAPONS[w.id].i} ${weaponName(w)} · nível ${w.lv}${isMain(w) && G.round > 1 ? ` · arma do herói: +${pct(mainBonus())} de dano` : ''}`).join('<br>')}<br><br>${comboHtml()}<b>Poderes (${P.powers.length})</b><br>${P.powers.map(p => `${powIco(p)} <span style="color:${RAR[p.rar].c}">${p.name}</span> · nível ${p.lv}<br><small>${powerDesc(p)}</small>`).join('<br>') || 'Conclua um round para ganhar o primeiro.'}`;
 }
 function setPause(on) {
   if (on && (G.mode === 'play' || G.mode === 'conta')) { stopCount(); G.mode = 'pause'; saveRun(); $('build').innerHTML = buildHtml(); placeOptions($('btnQuit')); $('pause').hidden = false; snd('open'); }
@@ -679,7 +684,7 @@ function gameOver() {
   if (G.mode === 'over') return; G.mode = 'over'; dropRun(); stopCount(); stick.on = false; $('pause').hidden = true;
   for (const o of gems) if (o.k === 'chest') { o.got = true; openChest(o.v); } gems = gems.filter(o => !o.got); // baú que ficou no chão não se perde
   const rec = G.round > G.best0; settle(); st.runs++; checkConq(); const feats = lateConq(); store();
-  const name = id => id === 'barril' ? ELEM.fogo.i + ' Barris explosivos' : id === 'evento' ? ico('meteoro', '#ff7a3a') + ' Chuva de meteoros' : id === 'especial' ? ico('sp_' + save.hero, spec().c) + ' ' + spec().n : WEAPONS[id] ? WEAPONS[id].i + ' ' + weaponName(P.weapons.find(w => w.id === id) || { id, lv: 1 }) : (p => p ? ELEM[p.el].i + ' ' + p.name : 'Outros')(P.powers.find(p => p.id === id));
+  const name = id => id === 'barril' ? ico('bomba', '#ff8a4a') + ' Barris explosivos' : id === 'evento' ? ico('c_cadente', '#ff7a3a') + ' Chuva de meteoros' : id === 'especial' ? ico('sp_' + save.hero, spec().c) + ' ' + spec().n : WEAPONS[id] ? WEAPONS[id].i + ' ' + weaponName(P.weapons.find(w => w.id === id) || { id, lv: 1 }) : (p => p ? powIco(p) + ' ' + p.name : 'Outros')(P.powers.find(p => p.id === id));
   const top = Object.entries(G.dmg).sort((a, b) => b[1] - a[1]).slice(0, 8), mx = top[0]?.[1] || 1;
   $('result').innerHTML = defeatHtml() + `<b style="font-size:20px">Round ${G.round}${rec ? ' · Novo recorde!' : ''}</b><br>${ico('caveira')} ${fmt(G.kills)} abates · ${ico('tempo')} ${clock(G.t)} · nível ${P.lvl}${G.misF ? ` · ${G.misF} ${G.misF > 1 ? 'missões' : 'missão'}` : ''} · ${ico('moeda', '#ffd347')} +${fmt(G.coins)}${feats}${G.found.length ? '<br><br><b>Equipamentos encontrados</b><br>' + G.found.map(i => `${gearIcon(i)} <span style="color:${RAR[i.r].c}">${i.n}</span> · ${RAR[i.r].n}`).join('<br>') : ''}<br><br><b>Dano causado</b>` + top.map(([id, d]) => `<div class="row"><span>${name(id)}</span><span>${fmt(d)}</span><div class="dbar"><i style="width:${d / mx * 100}%"></i></div></div>`).join('');
   $('over').querySelector('h2').textContent = G.won && P.hp > 0 ? 'Vitória!' : 'Fim da partida'; $('over').hidden = false; snd('over', 400, 50, 1, 'sawtooth', .08);
@@ -712,7 +717,7 @@ const toggleMute = () => { save.mute = !save.mute; store(); muteLabel(); applyVo
 const FX = { auto: 'Automáticos', alto: 'Altos', baixo: 'Leves' };
 function applyFx() { fxTop = 1; quality = save.fx === 'baixo' ? .4 : 1; $('btnFx').innerHTML = ico('fumaca') + ' Efeitos visuais: ' + FX[save.fx]; resize(); }
 const GLOW = { suave: ['Suave', .68], medio: ['Médio', .84], forte: ['Forte', 1] };
-const glowLabel = () => $('btnGlow').innerHTML = ico('e_luz') + ' Brilho dos poderes: ' + (GLOW[save.glow] || GLOW.suave)[0];
+const glowLabel = () => $('btnGlow').innerHTML = ico('lampada') + ' Brilho dos poderes: ' + (GLOW[save.glow] || GLOW.suave)[0];
 $('btnGlow').onclick = () => { const k = Object.keys(GLOW); save.glow = k[(k.indexOf(save.glow || 'suave') + 1) % 3]; store(); glowLabel(); };
 $('btnFx').onclick = () => { const k = Object.keys(FX); save.fx = k[(k.indexOf(save.fx) + 1) % 3]; store(); applyFx(); };
 $('btnPlay').onclick = $('btnAgain').onclick = play; $('btnMenu').onclick = $('btnStart').onclick = () => { showMenu(); $('menuBody').scrollTop = 0; }; $('btnTitle').onclick = $('btnConfigBack').onclick = showTitle; $('btnConfig').onclick = showConfig; $('btnPause').onclick = () => setPause(true); $('btnResume').onclick = () => setPause(false);
@@ -764,7 +769,7 @@ function step(t) {
 Object.assign(WEAPONS, NEW_WEAPONS); Object.assign(HEROES, NEW_HEROES);
 for (const k in WEAPONS) WEAPONS[k].i = ico(k, WEAPONS[k].c);
 for (const k in ELEM) ELEM[k].i = ico('e_' + k, ELEM[k].c);
-[['forca', '#ff9d5c'], ['frenesi', '#ffe95c'], ['area', '#6fb7ff'], ['vida', '#ff5b70'], ['regen', '#7ee06a'], ['olho', '#ffb35c'], ['golpe', '#ff7a4a'], ['botas', '#d6a26a'], ['escudo', '#a9c4e6'], ['ima', '#7fd4ff'], ['livro', '#c79bff'], ['trevo', '#6fe07a']].forEach((v, i) => STATS[i].i = ico(...v));
-[['espada', '#e6eefc'], ['vida', '#ff5b70'], ['frenesi', '#ffe95c'], ['escudo', '#a9c4e6'], ['moeda', '#ffd347'], ['livro', '#c79bff']].forEach((v, i) => PERMA[i].i = ico(...v));
+[['forca', '#ff9d5c'], ['frenesi', '#ffe95c'], ['area', '#6fb7ff'], ['vida', '#ff5b70'], ['regen', '#7ee06a'], ['olho', '#ffb35c'], ['golpe', '#ff7a4a'], ['veloz', '#d6a26a'], ['escudo', '#a9c4e6'], ['ima', '#7fd4ff'], ['livro', '#c79bff'], ['trevo', '#6fe07a']].forEach((v, i) => STATS[i].i = ico(...v));
+[['forca', '#ff9d5c'], ['vida', '#ff5b70'], ['frenesi', '#ffe95c'], ['escudo', '#a9c4e6'], ['saco', '#ffd347'], ['livro', '#c79bff']].forEach((v, i) => PERMA[i].i = ico(...v));
 for (const e of document.querySelectorAll('[data-ico]')) e.insertAdjacentHTML('afterbegin', ico(e.dataset.ico, e.dataset.cor));
 loadArt().then(() => { setupRealFx(); setupArmas(); setupArmas2(); setupItens(); setupEspeciais(); setupHerois(); setupCombos(); setupEventos(); setupToque(); setupVolume(); setupGear(); setupFinal(); setupNovos(); encheFila(); muteLabel(); glowLabel(); applyFx(); $('load').remove(); showTitle(); requestAnimationFrame(frame); });

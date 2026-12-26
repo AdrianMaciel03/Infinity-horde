@@ -60,6 +60,6 @@ function comboHtml() {
   const l = Object.entries(COMBO).filter(([, c]) => c.w.some(weaponLv)); return `<b>Combinações (as duas armas no nível ${COMBO_LV})</b><br>` + l.sort((a, b) => combo(b[0]) - combo(a[0])).map(([id, c]) => combo(id) ? `<span style="color:${c.c}">${c.n}</span> · ativa. ${c.d}` : `${c.n} · ${c.w.map(w => `${WEAPONS[w].n} ${Math.min(weaponLv(w), COMBO_LV)}/${COMBO_LV}`).join(' + ')}`).join('<br>') + '<br><br>';
 }
 function setupCombos() {
-  st.cb ??= {}; $('btnCombo').innerHTML = `${ico('multi', '#ffd347')} Combinações`; $('btnCombo').onclick = showCombos; $('btnComboBack').onclick = () => { $('combos').hidden = true; showMenu(); };
+  st.cb ??= {}; $('btnCombo').innerHTML = `${ico('elos', '#ffd347')} Combinações`; $('btnCombo').onclick = showCombos; $('btnComboBack').onclick = () => { $('combos').hidden = true; showMenu(); };
   addEventListener('keydown', e => { if (e.key === 'Escape' && !$('combos').hidden) $('btnComboBack').click(); });
 }

@@ -150,6 +150,6 @@ Object.assign(BLOW, {
   cruzada: ['cruz de luz', 'A cruz cai em você e depois gira: saia sempre na diagonal.'],
 });
 CONQ.splice(CONQ.findIndex(c => c.id === 'duelo'), 0,
-  { id: 'minotauro', n: 'Fio de Ariadne', d: 'Derrote o Minotauro do Labirinto 6 vezes', i: 'machado', c: '#ff8a4a', goal: 6, v: () => st.bk.minotauro || 0, coins: 400 },
-  { id: 'escorpiao', n: 'Antídoto', d: 'Derrote o Escorpião Imperial 6 vezes', i: 'veneno', c: '#d8ff5a', goal: 6, v: () => st.bk.escorpiao || 0, coins: 400 },
-  { id: 'anciao', n: 'Lenhador Lendário', d: 'Derrote o Ancião da Floresta 6 vezes', i: 'espinhos', c: '#8dff6a', goal: 6, v: () => st.bk.anciao || 0, coins: 400 });
+  { id: 'minotauro', n: 'Fio de Ariadne', d: 'Derrote o Minotauro do Labirinto 6 vezes', i: 'c_labirinto', c: '#ff8a4a', goal: 6, v: () => st.bk.minotauro || 0, coins: 400 },
+  { id: 'escorpiao', n: 'Antídoto', d: 'Derrote o Escorpião Imperial 6 vezes', i: 'c_antidoto', c: '#d8ff5a', goal: 6, v: () => st.bk.escorpiao || 0, coins: 400 },
+  { id: 'anciao', n: 'Lenhador Lendário', d: 'Derrote o Ancião da Floresta 6 vezes', i: 'c_arvore', c: '#8dff6a', goal: 6, v: () => st.bk.anciao || 0, coins: 400 });
