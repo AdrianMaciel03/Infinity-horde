@@ -105,9 +105,9 @@ function emitters(dt) {
 
 /* ===== Desenho ===== */
 const onScreen = (o, m = 70) => Math.abs(o.x - cam.x) < VW / 2 + m && Math.abs(o.y - cam.y) < VH / 2 + m;
-function drawDecals() {
-  drawStains();
-  for (const d of decals) if (onScreen(d, d.r)) { g.globalAlpha = d.a * Math.min(1, d.t / 2); g.save(); g.translate(d.x, d.y); g.scale(1, .62); g.rotate(d.w); g.drawImage(d.img, -d.r, -d.r, d.r * 2, d.r * 2); g.restore(); }
+const drawDecals = () => { drawStains(); drawMarks(); }; // aqui só as recentes: as antigas já estão pintadas na camada do chão (cenario.js)
+function drawMarks(id, dentro) {
+  for (const d of decals) if (id ? dentro(d, d.r) : !(d.id <= chaoA.id) && onScreen(d, d.r)) { if (id) d.id ??= id; g.globalAlpha = d.a * Math.min(1, d.t / 2); g.save(); g.translate(d.x, d.y); g.scale(1, .62); g.rotate(d.w); g.drawImage(d.img, -d.r, -d.r, d.r * 2, d.r * 2); g.restore(); }
   g.globalAlpha = 1;
 }
 function drawBodies() {
@@ -118,7 +118,7 @@ function drawBodies() {
     if (b.spr.sheet) { drawAnim(b.spr, b.x, b.y - b.z, b.k, b.flip, b.m - b.t < .06, ['death', (1 - b.t / b.m) * 2.2]); continue; }
     g.save(); g.imageSmoothingEnabled = false; g.translate(b.x, b.y - b.z); g.rotate(b.w); g.scale(b.flip ? -1 : 1, 1); g.drawImage(b.spr.img, -z / 2, -z / 2, z, z); g.restore();
   }
-  for (const o of bits) if (onScreen(o)) drawBit(o);
+  drawBits();
   g.globalAlpha = 1;
   for (const o of ghosts) { g.globalAlpha = o.t * 1.8; const s = HERO_SPR[save.hero]; if (s.sheet) drawHero(s, o.x, o.y, o.pose, true); else if (s.img) drawSprite(s, o.x, o.y, 1, o.side < 0, true); }
   g.globalAlpha = 1;

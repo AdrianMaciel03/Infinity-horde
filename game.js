@@ -568,10 +568,10 @@ function collect(g) {
 }
 
 /* ===== Desenho ===== */
-const cv = $('cv'); let g = cv.getContext('2d'); let quality = 1, W = 0, H = 0, // quality cai sozinha em aparelhos lentos
+const cv = $('cv'); let g = cv.getContext('2d', { alpha: false }); let quality = 1, W = 0, H = 0, // quality cai sozinha em aparelhos lentos
   S = 1, VW = 800, VH = 600;
 function resize() {
-  const d = Math.min(devicePixelRatio || 1, TOUCH ? 1.5 : 1.75) * (.5 + quality / 2); W = innerWidth || W || 800; H = innerHeight || H || 600; cv.width = W * d; cv.height = H * d;
+  const d = Math.min(devicePixelRatio || 1, TOUCH ? 1.5 : 1.75) * (.5 + quality / 2); W = innerWidth || W || 800; H = innerHeight || H || 600; cv.width = W * d; cv.height = H * d; refaz = true;
   S = clamp(Math.min(W, H) / 600, .55, 1.6); VW = W / S; VH = H / S; S *= d;
 }
 addEventListener('resize', resize); resize();
@@ -725,6 +725,7 @@ addEventListener('contextmenu', e => e.preventDefault());
 let last = 0, slowness = 16;
 function frame(t) {
   requestAnimationFrame(frame); // antes de tudo: um erro não congela o jogo
+  if (TOUCH && t - last < 9.5) return; // tela de 120 Hz: 60 quadros por segundo bastam e gastam metade
   try { step(t); } catch (e) { console.error(e); g = cv.getContext('2d'); resize(); } // resize zera o estado do desenho
 }
 /** Efeitos automáticos: baixa um degrau em menos de um segundo de lentidão e volta aos poucos quando sobra folga. */
@@ -736,11 +737,12 @@ function tuneFx(gap) {
 }
 function setFx(q) { quality = q; slowness = 17; smooth = 0; resize(); }
 function step(t) {
-  const gap = t - last, real = Math.min(.034, gap / 1000 || 0), dt = G.slow > 0 ? real * .35 : real; last = t; if (G.slow > 0) G.slow -= real;
+  const gap = t - last, real = clamp(gap / 1000 || 0, 0, .034), dt = G.slow > 0 ? real * .35 : real; last = t; if (G.slow > 0) G.slow -= real;
   if (save.fx === 'auto' && G.mode === 'play' && gap < 250) tuneFx(gap);
   if (G.mode === 'play') update(dt);
   if (G.mode === 'play') { updateNight(dt); updateWeather(dt); }
   tickRun(real); tickConq(real); updateMusic(real);
+  adianta(); if (cenaParada()) return;
   render(); if (P) hud();
 }
 Object.assign(WEAPONS, NEW_WEAPONS); Object.assign(HEROES, NEW_HEROES);
@@ -749,4 +751,4 @@ for (const k in ELEM) ELEM[k].i = ico('e_' + k, ELEM[k].c);
 [['forca', '#ff9d5c'], ['frenesi', '#ffe95c'], ['area', '#6fb7ff'], ['vida', '#ff5b70'], ['regen', '#7ee06a'], ['olho', '#ffb35c'], ['golpe', '#ff7a4a'], ['botas', '#d6a26a'], ['escudo', '#a9c4e6'], ['ima', '#7fd4ff'], ['livro', '#c79bff'], ['trevo', '#6fe07a']].forEach((v, i) => STATS[i].i = ico(...v));
 [['espada', '#e6eefc'], ['vida', '#ff5b70'], ['frenesi', '#ffe95c'], ['escudo', '#a9c4e6'], ['moeda', '#ffd347'], ['livro', '#c79bff']].forEach((v, i) => PERMA[i].i = ico(...v));
 for (const e of document.querySelectorAll('[data-ico]')) e.insertAdjacentHTML('afterbegin', ico(e.dataset.ico, e.dataset.cor));
-loadArt().then(() => { setupRealFx(); setupArmas(); setupArmas2(); setupItens(); setupEspeciais(); setupHerois(); setupCombos(); setupEventos(); setupToque(); setupVolume(); setupGear(); setupFinal(); setupNovos(); muteLabel(); glowLabel(); applyFx(); $('load').remove(); showTitle(); requestAnimationFrame(frame); });
+loadArt().then(() => { setupRealFx(); setupArmas(); setupArmas2(); setupItens(); setupEspeciais(); setupHerois(); setupCombos(); setupEventos(); setupToque(); setupVolume(); setupGear(); setupFinal(); setupNovos(); encheFila(); muteLabel(); glowLabel(); applyFx(); $('load').remove(); showTitle(); requestAnimationFrame(frame); });

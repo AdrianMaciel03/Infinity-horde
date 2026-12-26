@@ -46,9 +46,9 @@ function updateBlood(dt) {
   }
   drops.length = n; age(stains, dt);
 }
-function drawStains() {
-  for (const s of stains) if (onScreen(s, s.r)) {
-    const old = s.m - s.t, r = s.r * (s.grow ? .35 + .65 * Math.min(1, old * 1.4) : 1); // a poça se espalha
+function drawStains(id, dentro) {
+  for (const s of stains) if (id ? s.m - s.t > 1 && dentro(s, s.r) : !(s.id <= chaoA.id) && onScreen(s, s.r)) {
+    if (id) s.id ??= id; const old = s.m - s.t, r = s.r * (s.grow ? .35 + .65 * Math.min(1, old * 1.4) : 1); // a poça se espalha
     g.globalAlpha = s.a * Math.min(1, s.t / 2.5) * (old > 4 ? Math.max(.7, 1 - (old - 4) * .06) : 1);
     g.save(); g.translate(s.x, s.y); g.scale(1, .62); g.rotate(s.w); g.drawImage(s.img, -r, -r, r * 2, r * 2); g.restore();
   }

@@ -32,10 +32,11 @@ function plates(u, v, n) {
 }
 const mixC = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 /** Ladrilho de 320 pixels, que cobre 640 no mundo. */
-function groundTile(T) {
-  if (T.ground) return T.ground;
+const groundTile = T => T.ground ??= groundJob(T).passo(1e9);
+function groundJob(T) {
+  if (T.job) return T.job;
   const N = 320, kind = SCENE[T.name].kind, A = rgb(T.a), B = rgb(T.b), C = rgb(T.c), D = rgb(T.deco), dark = mixC(B, [10, 10, 30], .16), pal = [dark, B, mixC(B, A, .6), A, mixC(A, C, .6), C];
-  const c = bake(N, N, (x, y) => {
+  return T.job = bakeJob(N, N, (x, y) => {
     const u = x / N, v = y / N, big = pfbm(u, v, 5), fine = pfbm(u + .37, v + .11, 32, 2), j = (cellHash(x, y) - .5) * .5; let k = 2.6 + (big - .5) * 7 + (fine - .5) * 2.2 + j, add = null;
     if (kind === 'areia') { const s = Math.sin((v * 22 + pfbm(u, v, 6, 2) * 2.4) * TAU); k += s > .72 ? 1.3 : s < -.8 ? -1 : 0; }
     else if (kind === 'neve') { const [e, id] = plates(u + pfbm(u, v, 8, 2) * .05, v, 6); k = 3 + (big - .5) * 6 + id * .8 + j * .6; if (e < .035) add = mixC(C, [255, 255, 255], .55); }
@@ -44,18 +45,18 @@ function groundTile(T) {
     else if (kind === 'cidade') { const s = 40, tx = x % s, ty = y % s, id = cellHash((x / s | 0) + 2, (y / s | 0) + 9); k = 2.4 + id * 1.5 + (big - .5) * 3 + (fine - .5) * 1.6; if (tx === 0 || ty === 0) add = mixC(dark, big > .56 ? [70, 104, 62] : [30, 34, 48], .45); else if (tx === 1 || ty === 1) k += 1; }
     else if (kind === 'lama') { k -= .3; if (big < .36 && fine > .62) add = mixC(C, [190, 200, 140], .3); }
     return [...(add || pal[clamp(Math.round(k), 0, 5)]), 1];
-  });
+  }, c => {
   const q = c.getContext('2d'); let s = 11; const r = () => (s = s * 16807 % 2147483647) / 2147483647;
   if (kind === 'campo' || kind === 'lama') for (let i = 0; i < 2600; i++) { const x = r() * N | 0, y = r() * (N - 4) | 0, h = 2 + (r() * 3 | 0); q.globalAlpha = .5; q.fillStyle = r() < .5 ? T.c : T.deco; q.fillRect(x, y, 1, h); if (r() < .5) q.fillRect((x + 1) % N, y + 1, 1, h - 1); }
   else for (let i = 0; i < 260; i++) { const x = r() * (N - 4) | 0, y = r() * (N - 3) | 0; q.globalAlpha = .55; q.fillStyle = T.deco; q.fillRect(x, y, 2, 1); q.fillStyle = T.c; q.fillRect(x, y - 1, 2, 1); }
-  return T.ground = c;
+  });
 }
 /** Contorno irregular da mancha: abaixo de .82 é dentro. x e y nos pixels da textura (210 × 140). */
 const patchEdge = (x, y) => Math.hypot(x / 105 - 1, y / 70 - 1) + (.5 - fbm(x / 24 + 5, y / 20 + 3, 4)) * .8;
 /** Mancha grande no chão, com o material de cada mapa. */
-function patchTex(kind) {
-  const k = 'patch' + kind; if (TEX[k]) return TEX[k];
-  return TEX[k] = bake(210, 140, (x, y) => {
+const patchTex = kind => TEX['patch' + kind] ??= patchJob(kind).passo(1e9), patchJobs = {};
+function patchJob(kind) {
+  return patchJobs[kind] ??= bakeJob(210, 140, (x, y) => {
     const dx = x / 105 - 1, dy = y / 70 - 1, d = Math.hypot(dx, dy), n = fbm(x / 24 + 5, y / 20 + 3, 4), e = d + (.5 - n) * .8, m = sstep(.86, .78, e); if (m < .5) return null;
     const f = fbm(x / 7 + 20, y / 6, 3), h = cellHash(x, y), rim = sstep(.62, .78, e), q = (a, b, t) => mixC(a, b, Math.round(clamp(t, 0, 1) * 4) / 4); let c;
     if (kind === 'terra') {
@@ -126,27 +127,55 @@ function chunkAt(T, cx, cy) {
 
 /* ===== Desenho ===== */
 let propsNow = [];
-function drawGround() {
-  const T = G.theme || THEMES[0], x0 = cam.x - VW / 2, y0 = cam.y - VH / 2, tile = groundTile(T), S = SCENE[T.name], t = G.t || performance.now() / 1000; g.imageSmoothingEnabled = false;
-  for (let x = Math.floor(x0 / 640) * 640; x < x0 + VW; x += 640) for (let y = Math.floor(y0 / 640) * 640; y < y0 + VH; y += 640) g.drawImage(tile, x, y, 640.6, 640.6);
-  const px = patchTex(S.patch);
-  for (let bx = Math.floor((x0 - 260) / 640); bx <= Math.floor((x0 + VW + 260) / 640); bx++) for (let by = Math.floor((y0 - 200) / 640); by <= Math.floor((y0 + VH + 200) / 640); by++) {
-    const p = patchAt(T, bx, by); if (!p) continue; const w = p.r, h = p.r * .667;
-    g.save(); g.translate(p.x, p.y); if (p.f) g.scale(-1, 1); g.drawImage(px, -w, -h, w * 2, h * 2); g.restore();
-    if (S.patch === 'brasa' || S.patch === 'nebula') { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .16 + .07 * Math.sin(t * 1.6 + p.x); lit(S.patch === 'brasa' ? '#ff6a1e' : '#8a5cff', p.x, p.y, p.r * .95); g.restore(); }
-    else if (S.patch === 'agua' || S.patch === 'lago') { g.fillStyle = S.patch === 'agua' ? '#cfe8c8' : '#ffffff'; for (let i = 0; i < 7; i++) { const u = (t * .22 + i * .37) % 1, a = i * 2.4, q = .2 + (i % 3) * .17; g.globalAlpha = Math.sin(u * Math.PI) * .5; g.fillRect(p.x + Math.cos(a) * p.r * q - 9 + u * 10, p.y + Math.sin(a) * p.r * q * .6, 18 * Math.sin(u * Math.PI), 1.6); } g.globalAlpha = 1; }
+/* O chão (textura, manchas, ruas, grama e marcas antigas de sangue) é pintado numa camada um pouco maior que a tela e depois só copiado.
+   Uma camada aparece enquanto a outra é refeita aos poucos, uma parte por quadro: a grama continua balançando, com bem menos desenho por quadro. */
+const CHAO_M = 90, CHAO_N = 4, chao = () => { const c = document.createElement('canvas'); return { c, q: c.getContext('2d', { alpha: false }), x: 0, y: 0, id: 0, key: '' }; };
+let chaoA = chao(), chaoB = chao(), chaoP = 0, chaoId = 0, chaoT = -1;
+/** Pinta uma parte da camada: 0 = fundo; 1 a CHAO_N = faixas de grama; a última = marcas antigas. Devolve true quando termina. */
+function pintaChao(b, parte) {
+  const T = G.theme || THEMES[0], S2 = SCENE[T.name], t = G.t || performance.now() / 1000, w = VW + CHAO_M * 2, h = VH + CHAO_M * 2;
+  if (!parte) {
+    const cw = Math.ceil(w * S), ch = Math.ceil(h * S); if (b.c.width !== cw || b.c.height !== ch) { b.c.width = cw; b.c.height = ch; }
+    const lead = Math.min(.45, slowness * .009), go = v => clamp(v * lead, -65, 65); b.x = cam.x + (P ? go(P.vx) : 0); b.y = cam.y + (P ? go(P.vy) : 0); b.key = chaoKey(); b.lead = lead; // centrada um pouco à frente do herói
+    b.q.setTransform(S, 0, 0, S, cw / 2 - b.x * S, ch / 2 - b.y * S);
   }
-  g.imageSmoothingEnabled = true; if (T.city) drawRoads(x0, y0); g.imageSmoothingEnabled = false;
-  const sheet = tuftSheet(T), wind = (sky.k === 'chuva' ? 1 + sky.a : 1) * (calm ? .3 : 1), z = TUFT * P_PX, keep = quality < (TOUCH ? .9 : .6) ? 2 : 1; propsNow = [];
-  for (let cy = Math.floor((y0 - 10) / CHUNK); cy <= Math.floor((y0 + VH + 210) / CHUNK); cy++) for (let cx = Math.floor((x0 - 100) / CHUNK); cx <= Math.floor((x0 + VW + 100) / CHUNK); cx++) {
-    const c = chunkAt(T, cx, cy); if (!G.final) for (const p of c.props) propsNow.push(p);
-    for (let i = 0; i < c.tufts.length; i += keep) {
-      const o = c.tufts[i]; if (o.x < x0 - 20 || o.x > x0 + VW + 20 || o.y < y0 - 5 || o.y > y0 + VH + 36) continue;
-      let b = (Math.sin(t * 1.7 + o.w) * .8 + Math.sin(t * 3.3 + o.w * 2.7) * .5) * wind;
-      if (P) { const dx = o.x - P.x, dy = o.y - P.y - 18; if (dx * dx + dy * dy * 2 < 900) b += dx < 0 ? -2.4 : 2.4; } // a grama abre para o herói passar
-      g.drawImage(sheet, clamp(Math.round(3 + b), 0, 6) * TUFT, o.v * TUFT, TUFT, TUFT, o.x - z / 2, o.y - z + 3, z, z);
+  const x0 = b.x - w / 2, y0 = b.y - h / 2, old = g; g = b.q; g.globalAlpha = 1; g.imageSmoothingEnabled = false;
+  try {
+    if (!parte) {
+      const tile = groundTile(T), px = patchTex(S2.patch);
+      for (let x = Math.floor(x0 / 640) * 640; x < x0 + w; x += 640) for (let y = Math.floor(y0 / 640) * 640; y < y0 + h; y += 640) g.drawImage(tile, x, y, 640.6, 640.6);
+      for (let bx = Math.floor((x0 - 260) / 640); bx <= Math.floor((x0 + w + 260) / 640); bx++) for (let by = Math.floor((y0 - 200) / 640); by <= Math.floor((y0 + h + 200) / 640); by++) {
+        const p = patchAt(T, bx, by); if (!p) continue; const w = p.r, h = p.r * .667;
+        g.save(); g.translate(p.x, p.y); if (p.f) g.scale(-1, 1); g.drawImage(px, -w, -h, w * 2, h * 2); g.restore();
+        if (S2.patch === 'brasa' || S2.patch === 'nebula') { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .16 + .07 * Math.sin(t * 1.6 + p.x); lit(S2.patch === 'brasa' ? '#ff6a1e' : '#8a5cff', p.x, p.y, p.r * .95); g.restore(); }
+        else if (S2.patch === 'agua' || S2.patch === 'lago') { g.fillStyle = S2.patch === 'agua' ? '#cfe8c8' : '#ffffff'; for (let i = 0; i < 7; i++) { const u = (t * .22 + i * .37) % 1, a = i * 2.4, q = .2 + (i % 3) * .17; g.globalAlpha = Math.sin(u * Math.PI) * .5; g.fillRect(p.x + Math.cos(a) * p.r * q - 9 + u * 10, p.y + Math.sin(a) * p.r * q * .6, 18 * Math.sin(u * Math.PI), 1.6); } g.globalAlpha = 1; }
+      }
+      if (T.city) { g.imageSmoothingEnabled = true; drawRoads(x0, y0, w, h); } return false;
     }
-  }
+    if (parte > CHAO_N) { g.imageSmoothingEnabled = true; const dentro = (o, r) => Math.abs(o.x - b.x) < w / 2 + r && Math.abs(o.y - b.y) < h / 2 + r; b.id = ++chaoId; if (P) { drawStains(b.id, dentro); drawMarks(b.id, dentro); } return true; }
+    const sheet = tuftSheet(T), wind = (sky.k === 'chuva' ? 1 + sky.a : 1) * (calm ? .3 : 1), z = TUFT * P_PX, keep = quality < .5 ? 2 : 1, hx = P ? P.x + P.vx * b.lead * .7 : 1e9, hy = P ? P.y + P.vy * b.lead * .7 + 18 : 1e9;
+    const c0 = Math.floor((y0 - 10) / CHUNK), c1 = Math.floor((y0 + h + 40) / CHUNK) + 1, de = c0 + Math.floor((c1 - c0) * (parte - 1) / CHAO_N), ate = c0 + Math.floor((c1 - c0) * parte / CHAO_N);
+    for (let cy = de; cy < ate; cy++) for (let cx = Math.floor((x0 - 20) / CHUNK); cx <= Math.floor((x0 + w + 20) / CHUNK); cx++) {
+      const L = chunkAt(T, cx, cy).tufts;
+      for (let i = 0; i < L.length; i += keep) {
+        const o = L[i]; if (o.x < x0 - 20 || o.x > x0 + w + 20 || o.y < y0 - 5 || o.y > y0 + h + 36) continue;
+        let k = (Math.sin(t * 1.7 + o.w) * .8 + Math.sin(t * 3.3 + o.w * 2.7) * .5) * wind;
+        const dx = o.x - hx, dy = o.y - hy; if (dx * dx + dy * dy * 2 < 900) k += dx < 0 ? -2.4 : 2.4; // a grama abre para o herói passar
+        g.drawImage(sheet, clamp(Math.round(3 + k), 0, 6) * TUFT, o.v * TUFT, TUFT, TUFT, o.x - z / 2, o.y - z + 3, z, z);
+      }
+    }
+    return false;
+  } finally { g.globalAlpha = 1; g = old; }
+}
+const chaoKey = () => (G.theme || THEMES[0]).name + S.toFixed(4) + ',' + Math.round(VW) + ',' + Math.round(VH);
+function drawGround() {
+  const T = G.theme || THEMES[0], x0 = cam.x - VW / 2, y0 = cam.y - VH / 2, key = chaoKey(), now = G.t || performance.now() / 1000, sobra = CHAO_M - 4 - (calm ? 0 : shake), serve = b => b.key === key && Math.abs(cam.x - b.x) < sobra && Math.abs(cam.y - b.y) < sobra; // conta com o tremor da tela
+  const troca = () => { [chaoA, chaoB] = [chaoB, chaoA]; chaoP = 0; };
+  if (chaoP && chaoB.key !== key) chaoP = 0;
+  if (now !== chaoT) { chaoT = now; if (pintaChao(chaoB, chaoP++)) troca(); } // parado na pausa, não refaz nada
+  if (!serve(chaoA)) { chaoP = 0; while (!pintaChao(chaoB, chaoP++)); troca(); } // mapa novo, esquiva longa ou tela girada: refaz de uma vez
+  const m = g.getTransform(), c = chaoA.c; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(c, Math.round(chaoA.x * m.a + m.e - c.width / 2), Math.round(chaoA.y * m.d + m.f - c.height / 2)); g.restore();
+  propsNow = []; if (!G.final) for (let cy = Math.floor((y0 - 10) / CHUNK); cy <= Math.floor((y0 + VH + 210) / CHUNK); cy++) for (let cx = Math.floor((x0 - 100) / CHUNK); cx <= Math.floor((x0 + VW + 100) / CHUNK); cx++) propsNow.push(...chunkAt(T, cx, cy).props);
   g.imageSmoothingEnabled = true;
   if (!P) for (const p of propsNow.sort((a, b) => a.y - b.y)) drawProp(p); // fundo do menu
 }

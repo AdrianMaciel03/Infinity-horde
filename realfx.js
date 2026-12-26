@@ -11,10 +11,16 @@ function vnoise(x, y) {
 const fbm = (x, y, n = 4) => { let s = 0, a = .5, t = 0; for (let i = 0; i < n; i++) { s += a * vnoise(x, y); t += a; a *= .5; x = x * 2 + 11; y = y * 2 + 7; } return s / t; };
 const sstep = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-function bake(w, h, fn) {
+const bake = (w, h, fn) => bakeJob(w, h, fn).passo(1e9);
+/** Textura que pode ser feita aos poucos: passo(n) calcula mais n linhas e devolve a imagem quando termina. */
+function bakeJob(w, h, fn, fim) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const q = c.getContext('2d'), im = q.createImageData(w, h), d = im.data;
-  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) { const p = fn(x, y); if (p) { d[i] = p[0]; d[i + 1] = p[1]; d[i + 2] = p[2]; d[i + 3] = clamp(p[3], 0, 1) * 255; } }
-  q.putImageData(im, 0, 0); return c;
+  let y = 0, i = 0, out = null;
+  return { passo(n) {
+    if (out) return out;
+    for (; n-- > 0 && y < h; y++) for (let x = 0; x < w; x++, i += 4) { const p = fn(x, y); if (p) { d[i] = p[0]; d[i + 1] = p[1]; d[i + 2] = p[2]; d[i + 3] = clamp(p[3], 0, 1) * 255; } }
+    if (y >= h) { q.putImageData(im, 0, 0); fim?.(c); out = c; } return out;
+  } };
 }
 /** Do frio ao quente. Cada elemento queima com a sua cor. */
 const HEAT = {
@@ -159,11 +165,20 @@ function drawOrb(s) {
   const el = HEAT[s.el] ? s.el : 'raio', a = Math.atan2(s.vy, s.vx) - Math.PI / 2, h = s.r * 5.2;
   g.globalAlpha = .95; flame(el, s.x + Math.cos(a + Math.PI / 2) * s.r * .9, s.y + Math.sin(a + Math.PI / 2) * s.r * .9, h, s.r + s.life, a); g.globalAlpha = 1; lit(HEAT[el][3], s.x, s.y, s.r * 1.5);
 }
-/** Estilhaço irregular, com um lado iluminado. */
-function drawBit(o) {
-  const ice = o.c === '#d5f1ff'; g.globalAlpha = Math.min(1, o.t * 3) * (ice ? .8 : 1); g.save(); g.translate(o.x, o.y - o.z); g.rotate(o.w); const s = o.s * (ice ? .95 : .72);
-  g.fillStyle = o.c; g.beginPath(); g.moveTo(-s, -s * .3); g.lineTo(-s * .1, -s * .8); g.lineTo(s * 1.05, -s * .15); g.lineTo(s * .3, s * .75); g.lineTo(-s * .6, s * .5); g.fill();
-  g.fillStyle = ice ? '#ffffffb0' : '#ffffff38'; g.beginPath(); g.moveTo(-s, -s * .3); g.lineTo(-s * .1, -s * .8); g.lineTo(s * .1, 0); g.fill(); g.restore();
+/** Estilhaço irregular, com um lado iluminado. Cada cor é desenhada uma vez só e depois copiada. */
+const bitTex = {}, BIT_S = 20;
+function drawBits() {
+  const m = g.getTransform(), z = BIT_S * 1.2; g.save(); g.imageSmoothingEnabled = true;
+  for (const o of bits) if (onScreen(o)) {
+    const ice = o.c === '#d5f1ff', t = bitTex[o.c] ??= makeBit(o.c, ice), k = o.s * (ice ? .95 : .72) / BIT_S, c = Math.cos(o.w) * k * m.a, s = Math.sin(o.w) * k * m.a;
+    g.globalAlpha = Math.min(1, o.t * 3) * (ice ? .8 : 1); g.setTransform(c, s, -s, c, o.x * m.a + m.e, (o.y - o.z) * m.d + m.f); g.drawImage(t, -z, -z);
+  }
+  g.restore();
+}
+function makeBit(cor, ice) {
+  const c = document.createElement('canvas'), s = BIT_S; c.width = c.height = s * 2.4; const g = c.getContext('2d'); g.translate(s * 1.2, s * 1.2);
+  g.fillStyle = cor; g.beginPath(); g.moveTo(-s, -s * .3); g.lineTo(-s * .1, -s * .8); g.lineTo(s * 1.05, -s * .15); g.lineTo(s * .3, s * .75); g.lineTo(-s * .6, s * .5); g.fill();
+  g.fillStyle = ice ? '#ffffffb0' : '#ffffff38'; g.beginPath(); g.moveTo(-s, -s * .3); g.lineTo(-s * .1, -s * .8); g.lineTo(s * .1, 0); g.fill(); return c;
 }
 /** Faísca: risco fino na direção do movimento, que esfria ao apagar. */
 function drawSpark(s) {

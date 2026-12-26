@@ -22,7 +22,8 @@ const SHEETS = {
 /** Na cidade, goblins e esqueletos aparecem como zumbis. Os atributos são os mesmos. */
 const CITY_SKIN = { goblin: 'zumbi', skeleton: 'zumbi2' };
 const ART = {};
-const loadImage = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+/** Já entrega a imagem aberta: sem isso, ela só seria aberta ao aparecer, e o jogo travava na chegada do chefe. */
+const loadImage = src => new Promise(ok => { const i = new Image(); i.onload = () => window.createImageBitmap ? createImageBitmap(i).then(ok, () => ok(i)) : ok(i); i.onerror = () => ok(null); i.src = src; });
 async function loadArt() {
   await Promise.all([
     ...Object.entries(SHEETS).map(async ([id, s]) => {
@@ -77,15 +78,15 @@ function drawBuilding(b) {
   if (hid(P, 15) || tallFoes.some(e => hid(e, e.boss ? 55 : 15))) g.globalAlpha = .45;
   g.drawImage(ART.city, sx, sy, w, h, x, y, w * B_PX, h * B_PX); g.restore();
 }
-function drawRoads(x0, y0) {
+function drawRoads(x0, y0, w, h) {
   const lane = (vert, p) => {
-    const box = (o, s, a, l) => vert ? g.fillRect(p + o, a, s, l) : g.fillRect(a, p + o, l, s), a0 = vert ? y0 : x0, len = vert ? VH : VW;
+    const box = (o, s, a, l) => vert ? g.fillRect(p + o, a, s, l) : g.fillRect(a, p + o, l, s), a0 = vert ? y0 : x0, len = vert ? h : w;
     g.fillStyle = '#9aa0b2'; box(-62, 124, a0, len); g.fillStyle = '#434855'; box(-54, 108, a0, len);
   };
   const each = (from, size, f) => { for (let p = Math.floor((from - 70) / BLOCK) * BLOCK; p < from + size + 70; p += BLOCK) f(p); };
-  each(x0, VW, p => lane(true, p)); each(y0, VH, p => lane(false, p));
-  g.fillStyle = '#434855'; each(x0, VW, p => g.fillRect(p - 54, y0, 108, VH)); // cruzamentos sem calçada
+  each(x0, w, p => lane(true, p)); each(y0, h, p => lane(false, p));
+  g.fillStyle = '#434855'; each(x0, w, p => g.fillRect(p - 54, y0, 108, h)); // cruzamentos sem calçada
   g.fillStyle = '#d9c46a';
-  each(x0, VW, p => { for (let y = Math.floor(y0 / 40) * 40; y < y0 + VH; y += 40) if (Math.abs(y + 10 - Math.round(y / BLOCK) * BLOCK) > 70) g.fillRect(p - 2.5, y, 5, 20); });
-  each(y0, VH, p => { for (let x = Math.floor(x0 / 40) * 40; x < x0 + VW; x += 40) if (Math.abs(x + 10 - Math.round(x / BLOCK) * BLOCK) > 70) g.fillRect(x, p - 2.5, 20, 5); });
+  each(x0, w, p => { for (let y = Math.floor(y0 / 40) * 40; y < y0 + h; y += 40) if (Math.abs(y + 10 - Math.round(y / BLOCK) * BLOCK) > 70) g.fillRect(p - 2.5, y, 5, 20); });
+  each(y0, h, p => { for (let x = Math.floor(x0 / 40) * 40; x < x0 + w; x += 40) if (Math.abs(x + 10 - Math.round(x / BLOCK) * BLOCK) > 70) g.fillRect(x, p - 2.5, 20, 5); });
 }
