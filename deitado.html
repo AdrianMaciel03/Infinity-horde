@@ -22,7 +22,7 @@ iframe{position:fixed;left:0;top:0;border:0;display:block;transform-origin:0 0;b
 <iframe id="jogo" src="index.html" title="Infinite Horde" allow="fullscreen; autoplay; screen-wake-lock"></iframe>
 <script>
 'use strict';
-/* No celular o jogo roda aqui dentro, sempre deitado, ou sempre em pé se a opção "Tela" pedir.
+/* No celular o jogo roda aqui dentro, sempre em pé, ou sempre deitado se a opção "Tela" pedir.
    Quando o aparelho está no outro formato, a tela inteira gira 90 graus.
    Os toques chegam ao jogo já girados pelo próprio navegador. */
 const quadro = document.getElementById('jogo'), dentro = () => quadro.contentWindow;
@@ -31,7 +31,7 @@ function margens() {
   const c = getComputedStyle(document.getElementById('margens')), m = [c.paddingTop, c.paddingRight, c.paddingBottom, c.paddingLeft];
   const v = giro(); return v > 0 ? [m[1], m[2], m[3], m[0]] : v < 0 ? [m[3], m[0], m[1], m[2]] : m;
 }
-const emPe = () => innerHeight > innerWidth, querEmPe = () => { try { return localStorage.getItem('horda-infinita-tela') === 'pe'; } catch { return false; } };
+const emPe = () => innerHeight > innerWidth, querEmPe = () => { try { return localStorage.getItem('horda-infinita-tela') !== 'deitada'; } catch { return true; } };
 /** 90, -90 ou 0. Para ficar em pé em uma tela travada deitada (o aplicativo), o lado de cima depende de como o aparelho foi virado. */
 const giro = () => emPe() === querEmPe() ? 0 : emPe() ? 90 : (screen.orientation?.angle ?? window.orientation ?? 90) % 360 === 270 || window.orientation === -90 ? 90 : -90;
 function arrumar() {

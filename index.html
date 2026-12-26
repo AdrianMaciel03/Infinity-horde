@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <script>
-/* No celular o jogo abre sempre deitado, dentro de deitado.html. O aplicativo novo já abre deitado sozinho,
-   e só usa deitado.html quando a opção "Tela: em pé" está ligada. */
-if (window === top && location.protocol !== 'file:' && matchMedia('(pointer:coarse)').matches && (!/Deitado/.test(navigator.userAgent) || (() => { try { return localStorage.getItem('horda-infinita-tela') === 'pe'; } catch { return false; } })())) location.replace('deitado.html');
+/* No celular o jogo abre dentro de deitado.html, que o mantém em pé (o normal) ou deitado, conforme a opção "Tela".
+   O aplicativo já abre deitado sozinho e só dispensa deitado.html quando a opção é "deitada". */
+if (window === top && location.protocol !== 'file:' && matchMedia('(pointer:coarse)').matches && (!/Deitado/.test(navigator.userAgent) || (() => { try { return localStorage.getItem('horda-infinita-tela') !== 'deitada'; } catch { return true; } })())) location.replace('deitado.html');
 </script>
 <meta name="theme-color" content="#101833">
 <meta name="mobile-web-app-capable" content="yes">
