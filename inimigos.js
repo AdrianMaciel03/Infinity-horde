@@ -29,7 +29,7 @@ function foeFrame(e) {
 function foeCell(s, x, y, k, r, f, m, white) {
   const [, , ax, ay] = s.foe, u = s.px * k; g.save(); g.imageSmoothingEnabled = false; g.translate(x, y + s.foot * k); g.scale(u * m, u);
   cellAt(s, r, f, ax, ay);
-  if (white) { g.globalCompositeOperation = 'lighter'; g.globalAlpha *= .75; cellAt(s, r, f, ax, ay); }
+  if (white) { g.globalCompositeOperation = 'lighter'; g.globalAlpha *= .5; cellAt(s, r, f, ax, ay); }
   g.restore();
 }
 function drawFoe(e) { const [r, f, m] = foeFrame(e); foeCell(e.spr, e.x, e.y - (e.z || 0), e.size, r, f, m, e.hit > 0); }

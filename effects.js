@@ -24,9 +24,9 @@ function blot(color) {
 /* ===== Criação ===== */
 function smoke(x, y, o = {}) {
   for (let i = 0; i < (o.n || 1); i++) {
-    if (smokes.length > 70 * quality * VFX) return;
+    if (smokes.length > 36 * quality * VFX) return;
     const a = rand(TAU), v = rand(o.v ?? 30), m = rand(.7, 1.2) * (o.t || 1);
-    smokes.push({ x: x + Math.cos(a) * rand(o.off || 0), y: y + Math.sin(a) * rand(o.off || 0), vx: Math.cos(a) * v, vy: Math.sin(a) * v * .7 - (o.up ?? 22), r: rand(.7, 1.2) * (o.r || 16), g: o.g || 26, a: (o.a || .75) * .7, t: m, m, w: rand(TAU), vw: rand(-.7, .7), v: Math.floor(rand(4)), c: o.c || '#77706a' });
+    smokes.push({ x: x + Math.cos(a) * rand(o.off || 0), y: y + Math.sin(a) * rand(o.off || 0), vx: Math.cos(a) * v, vy: Math.sin(a) * v * .7 - (o.up ?? 22), r: rand(.7, 1.2) * (o.r || 16), g: o.g || 26, a: (o.a || .75) * .45, t: m, m, w: rand(TAU), vw: rand(-.7, .7), v: Math.floor(rand(4)), c: o.c || '#77706a' });
   }
 }
 function spark(x, y, c, o = {}) {
@@ -52,7 +52,7 @@ function throwBody(e) {
   const c = e.spr.gore || GORE[e.type] || '#7a1f25', hard = HARD[e.type] && !e.spr.gore, big = e.boss ? 3 : e.elite ? 1.6 : 1;
   debris(e.x, e.y, c, e.boss ? 40 : hard ? 6 : 4, 150 * big, hard);
   bloodDeath(e);
-  if (bodies.length > 55 * quality * VFX) bodies.shift();
+  if (bodies.length > 26 * quality * VFX) bodies.shift();
   const a = Math.atan2(e.y - P.y, e.x - P.x), v = e.boss ? 25 : rand(70, 150);
   bodies.push({ spr: e.spr, k: e.size, flip: e.left, r: e.r, x: e.x, y: e.y, z: 0, vx: Math.cos(a) * v + e.kx * .7, vy: Math.sin(a) * v + e.ky * .7, vz: e.boss ? 110 : rand(120, 230), w: 0, vw: (e.left ? 1 : -1) * rand(3, 8) / big, t: e.boss ? 1.8 : rand(.6, .95) });
   const b = bodies[bodies.length - 1]; if (b.spr.sheet) { b.vw = 0; b.t += .25; } b.m = b.t;
@@ -112,7 +112,7 @@ function drawMarks(id, dentro) {
 }
 function drawBodies() {
   for (const b of bodies) if (onScreen(b, b.spr.beast ? 220 : 100)) {
-    const z = b.spr.size * b.k; g.globalAlpha = Math.min(1, b.t * 3.5); shadow(b.x, b.y + b.r * 1.3, b.r * .9);
+    const z = b.spr.size * b.k; g.globalAlpha = Math.min(b.spr.beast ? 1 : .6, b.t * 3.5); shadow(b.x, b.y + b.r * 1.3, b.r * .9);
     if (b.spr.beast) { drawBeastBody(b); continue; }
     if (b.spr.foe) { drawFoeBody(b); continue; }
     if (b.spr.sheet) { drawAnim(b.spr, b.x, b.y - b.z, b.k, b.flip, b.m - b.t < .06, ['death', (1 - b.t / b.m) * 2.2]); continue; }

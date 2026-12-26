@@ -42,7 +42,7 @@ function roundMissao(newMap) { if (G.mis && (newMap || G.isBoss)) fimMissao(fals
 function updateMissao(dt) {
   const m = G.mis;
   if (!m) {
-    if (G.round < 2 || G.isBoss || G.rest > 0) return; if ((G.misT = (G.misT ?? 12) - dt) > 0 || G.ev && G.ev.t > EV[G.ev.k].t - 5) return;
+    if (G.round < 2 || G.isBoss || G.rest > 0) return; if ((G.misT = (G.misT ?? 12) - dt) > 0 || G.tes?.wake || G.ev && (G.ev.k === 'meteoros' || G.ev.wake || G.ev.open || EV[G.ev.k].t - G.ev.t < 15)) return; // um objetivo por vez; evento ignorado por 15 s dá a vez
     const l = Object.keys(MIS).filter(k => k !== G.misAnt).sort(() => Math.random() - .5); if (!l.some(comecaMissao)) G.misT = 4; return;
   }
   m.t -= dt;

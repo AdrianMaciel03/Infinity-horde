@@ -50,6 +50,7 @@ function drawTesouro() {
 /** Aviso sobre o baú ou seta até ele; "off" é a posição da última seta desenhada. */
 function setaTesouro(off) {
   const t = G.tes; if (!t || G.boss) return; const dx = t.x - cam.x, dy = t.y - 25 - cam.y;
+  if (off && !t.wake) return; // já há uma seta na tela
   if (Math.abs(dx) > VW / 2 - 10 || Math.abs(dy) > VH / 2 - 30) return void edgeArrow(dx, dy, 'bau', t.leg ? LEG_C : TES_C, off);
   const s = t.open ? 'Abra o baú!' : `${t.leg ? 'Lendário · ' : ''}Guardas: ${t.left}${t.leg ? ` · ${Math.ceil(t.falta ?? LEG_T)} s` : ''}`; g.textAlign = 'center'; g.lineJoin = 'round'; g.strokeStyle = INK; g.lineWidth = 3.5; g.font = '900 14px "Trebuchet MS",sans-serif'; const y = Math.max(t.y - (t.leg ? 200 : 58), cam.y - VH / 2 + 130); g.strokeText(s, t.x, y); g.fillStyle = TES_C; g.fillText(s, t.x, y); // no lendário, no topo da luz
 }

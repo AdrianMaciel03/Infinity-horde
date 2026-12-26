@@ -170,9 +170,9 @@ function fxBegin() {
   if (layer.width !== w || layer.height !== h) { layer.width = w; layer.height = h; }
   mainG = g; lg.setTransform(1, 0, 0, 1, 0, 0); lg.globalCompositeOperation = 'source-over'; lg.clearRect(0, 0, layer.width, layer.height); const m = g.getTransform(); lg.setTransform(m.a * k, 0, 0, m.d * k, m.e * k, m.f * k); lg.globalAlpha = 1; lg.globalCompositeOperation = 'lighter'; g = lg;
 }
-function fxEnd() {
-  g = mainG; const [, base] = GLOW[save.glow] || GLOW.suave, load = P.weapons.length + P.powers.length, a = (base === 1 ? 1 : base - Math.min(.22, Math.max(0, load - 3) * .014)) * (1 - Math.min(.3, fxFull * .22)); // quanto mais cheia a tela, mais suave
-  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = a; g.drawImage(layer, 0, 0, cv.width, cv.height); g.restore();
+function fxEnd(k = 1) {
+  if (g === lg) g = mainG; const [, base] = GLOW[save.glow] || GLOW.suave, load = P.weapons.length + P.powers.length, a = (base === 1 ? 1 : base - Math.min(.22, Math.max(0, load - 3) * .014)) * (1 - Math.min(.3, fxFull * .22)); // quanto mais cheia a tela, mais suave
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = a * k; g.drawImage(layer, 0, 0, cv.width, cv.height); g.restore();
 }
 function drawHeld(chain) { for (const w of P.weapons) if (w.id === 'corrente') { if (chain) drawChain(w); } else if (chain) continue; else if (w.id === 'laser') drawLaser(w); else if (w.id === 'falcao') drawFalcons(w); g.globalCompositeOperation = 'lighter'; }
 

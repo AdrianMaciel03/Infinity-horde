@@ -35,7 +35,7 @@ function eventRound(newMap) { if (G.ev && (newMap || G.final || G.isBoss && G.ev
 function updateEvents(dt) {
   const ev = G.ev;
   if (!ev) {
-    G.evT = (G.evT ?? 26) - dt; if (G.evT > 0 || G.round < 2 || G.isBoss || G.rest > 0) return;
+    G.evT = (G.evT ?? 26) - dt; if (G.evT > 0 || G.round < 2 || G.isBoss || G.rest > 0 || G.mis || G.tes?.wake) return; // um objetivo por vez
     if (!G.bag?.length) G.bag = Object.keys(EV).sort(() => Math.random() - .5);
     if (startEvent(G.bag[0])) G.bag.shift(); else G.evT = 3; return;
   }
@@ -150,7 +150,7 @@ function drawEventHint() {
     const s = ev.k === 'bau' ? ev.open ? 'Abra o baú!' : `Guardas: ${ev.left} · ${Math.ceil(ev.t)} s` : `Mercador · ${Math.ceil(ev.t)} s`;
     g.textAlign = 'center'; g.lineJoin = 'round'; g.strokeStyle = INK; g.lineWidth = 3.5; g.font = '900 14px "Trebuchet MS",sans-serif'; const y = ev.y - (ev.k === 'bau' ? 58 : 112); g.strokeText(s, ev.x, y); g.fillStyle = E.c; g.fillText(s, ev.x, y); return;
   }
-  return edgeArrow(dx, dy, E.i, E.c, at);
+  return G.mis ? at : edgeArrow(dx, dy, E.i, E.c, at); // com missão, a seta é só dela
 }
 const hudEdge = { id: '', t: 0, b: 0 };
 /** Onde termina o placar (ou a vida do chefe), em pixels da tela. Guarda por meio segundo: medir a cada quadro custa caro. */

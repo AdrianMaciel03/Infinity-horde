@@ -6,7 +6,15 @@ const APP = /InfiniteHordeApp/.test(navigator.userAgent); // dentro do aplicativ
 const rootEl = document.documentElement, topDoc = (() => { try { return top.document.documentElement ? top.document : document; } catch { return document; } })(), topEl = topDoc.documentElement; // topDoc: a página de fora, que deixa o jogo deitado
 const goFull = !APP && (topEl.requestFullscreen || topEl.webkitRequestFullscreen); // o iPhone não tem tela cheia para sites
 const isFull = () => !!(topDoc.fullscreenElement || topDoc.webkitFullscreenElement);
-function toggleFull() { try { const r = isFull() ? (topDoc.exitFullscreen || topDoc.webkitExitFullscreen).call(topDoc) : goFull.call(topEl); r?.then?.(() => isFull() && topDoc.defaultView.screen.orientation?.lock?.('landscape')).catch(() => {}); } catch { /* o navegador recusou */ } }
+function toggleFull() { try { const r = isFull() ? (topDoc.exitFullscreen || topDoc.webkitExitFullscreen).call(topDoc) : goFull.call(topEl); r?.then?.(() => isFull() && topDoc.defaultView.screen.orientation?.lock?.(telaEmPe() ? 'portrait' : 'landscape')).catch(() => {}); } catch { /* o navegador recusou */ } }
+const TELA_KEY = 'horda-infinita-tela', telaEmPe = () => { try { return localStorage.getItem(TELA_KEY) === 'pe'; } catch { return false; } };
+/** Troca entre tela deitada (o normal) e em pé. No aplicativo, a primeira troca reabre o jogo dentro de deitado.html; a partida fica guardada. */
+function trocaTela() {
+  try { localStorage.setItem(TELA_KEY, telaEmPe() ? 'deitada' : 'pe'); } catch { return; }
+  if (topDoc === document) { saveRun(); store(); location.replace('deitado.html'); return; }
+  if (isFull()) topDoc.defaultView.screen.orientation?.lock?.(telaEmPe() ? 'portrait' : 'landscape')?.catch(() => {});
+  topDoc.defaultView.arrumar(); touchLabels();
+}
 function buzz(ms) { if (TOUCH && save.vib !== false) navigator.vibrate?.(ms); }
 let awake = null, asking = false;
 /** Impede a tela de apagar durante a partida, onde o navegador permite. */
@@ -48,13 +56,14 @@ function moveStick(x, y) {
   stick.dx = dx / STICK_R; stick.dy = dy / STICK_R;
 }
 function touchLabels() {
+  $('btnTela').textContent = 'Tela: ' + (telaEmPe() ? 'em pé' : 'deitada');
   $('btnSide').innerHTML = `${ico('esquiva')} Botões: ${save.left ? 'esquerda' : 'direita'}`; $('btnVib').innerHTML = `${ico('sp_barbaro')} Vibração: ${save.vib === false ? 'desligada' : 'ligada'}`;
   rootEl.classList.toggle('lefty', !!save.left);
   for (const b of document.querySelectorAll('.full')) b.textContent = isFull() ? 'Sair da tela cheia' : 'Tela cheia';
 }
 function setupToque() {
   for (const b of document.querySelectorAll('.full')) { b.hidden = !TOUCH || !goFull; b.onclick = toggleFull; }
-  $('btnSide').hidden = !TOUCH; $('btnVib').hidden = !TOUCH || !navigator.vibrate;
+  $('btnTela').hidden = !TOUCH; $('btnTela').onclick = trocaTela; $('btnSide').hidden = !TOUCH; $('btnVib').hidden = !TOUCH || !navigator.vibrate;
   $('btnSide').onclick = () => { save.left = !save.left; store(); touchLabels(); };
   $('btnVib').onclick = () => { save.vib = save.vib === false; store(); touchLabels(); buzz(40); };
   for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) topDoc.addEventListener(ev, touchLabels);

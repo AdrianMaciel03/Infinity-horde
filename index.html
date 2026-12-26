@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <script>
-/* No celular o jogo abre sempre deitado, dentro de deitado.html. O aplicativo novo já abre deitado sozinho. */
-if (window === top && location.protocol !== 'file:' && matchMedia('(pointer:coarse)').matches && !/Deitado/.test(navigator.userAgent)) location.replace('deitado.html');
+/* No celular o jogo abre sempre deitado, dentro de deitado.html. O aplicativo novo já abre deitado sozinho,
+   e só usa deitado.html quando a opção "Tela: em pé" está ligada. */
+if (window === top && location.protocol !== 'file:' && matchMedia('(pointer:coarse)').matches && (!/Deitado/.test(navigator.userAgent) || (() => { try { return localStorage.getItem('horda-infinita-tela') === 'pe'; } catch { return false; } })())) location.replace('deitado.html');
 </script>
 <meta name="theme-color" content="#101833">
 <meta name="mobile-web-app-capable" content="yes">
@@ -64,7 +65,7 @@ if (window === top && location.protocol !== 'file:' && matchMedia('(pointer:coar
   <h2>Configurações</h2>
   <div id="opts">
     <div class="vol"></div>
-    <div class="mrow"><button id="btnMute"></button><button id="btnFx"></button><button id="btnGlow"></button><button class="full" hidden></button><button id="btnSide" hidden></button><button id="btnVib" hidden></button></div>
+    <div class="mrow"><button id="btnMute"></button><button id="btnFx"></button><button id="btnGlow"></button><button class="full" hidden></button><button id="btnTela" hidden></button><button id="btnSide" hidden></button><button id="btnVib" hidden></button></div>
   </div>
   <h2>Controles</h2>
   <p class="help" id="keysHelp"><b>WASD</b>, setas ou arraste para mover · <b>Espaço</b> esquiva · <b>E</b> especial · <b>P</b> pausa · <b>M</b> som<br>Os ataques são automáticos.</p>

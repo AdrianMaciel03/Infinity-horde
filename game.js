@@ -186,7 +186,7 @@ function hit(e, base, o = {}) {
   if (shielded(e, o)) d *= .25;
   if (o.el) d = applyElement(e, d, o);
   if (o.root && !e.boss) e.root = Math.max(e.root || 0, o.root);
-  e.hit = .09;
+  if (!(e.flT > G.t)) { e.hit = .09; e.flT = G.t + .35; } // golpes seguidos não deixam o inimigo branco o tempo todo
   const kb = (o.kb || 0) * (e.boss ? .06 : e.elite ? .3 : 1);
   if (kb) { const a = Math.atan2(e.y - (o.y ?? P.y), e.x - (o.x ?? P.x)); e.kx += Math.cos(a) * kb; e.ky += Math.sin(a) * kb; }
   bateBarril(e.x, e.y + e.r, 26); bloodHit(e, o.x ?? P.x, o.y ?? P.y, crit); weaponHit(e, o, crit);
@@ -213,8 +213,9 @@ function damage(e, d, src, crit) {
 }
 /** Um número por inimigo: golpes seguidos somam no mesmo texto em vez de empilhar. */
 function hitText(e, d, crit) {
+  if (!crit && !e.elite && !e.boss) return; // nos comuns só aparece o crítico: menos números na frente dos inimigos
   const o = e.txt; if (o && o.t > .2) { o.sum += d; o.s = fmt(o.sum); o.x = e.x; o.y = Math.max(o.y, e.y - e.r - 14); o.t = Math.max(o.t, .5); if (crit) { o.c = '#ff6fae'; o.z = 18; } return; }
-  if (texts.length > (crit ? 22 : 16) || texts.length > 12 && !crit && d < e.max * .05) return;
+  if (texts.length > (TOUCH ? 5 : 9) && !e.boss) return;
   texts.push(e.txt = { x: e.x, y: e.y - e.r, s: fmt(d), sum: d, t: .65, c: crit ? '#ff6fae' : '#fff0cf', z: crit ? 18 : 13 });
 }
 function kill(e) {
@@ -584,6 +585,12 @@ function drawSprite(s, x, y, k, flip, white, squash = 0, anim) {
 }
 function shadow(x, y, r) { g.fillStyle = '#0004'; g.beginPath(); g.ellipse(x, y, r, r * .4, 0, 0, TAU); g.fill(); }
 const cellHash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5; return s - Math.floor(s); };
+/** Pinta os efeitos do herói na camada de brilho; fxEnd copia essa camada para a tela. */
+function pintaFx() {
+  const seen = (o, m = 60) => Math.abs(o.x - cam.x) < VW / 2 + m && Math.abs(o.y - cam.y) < VH / 2 + m;
+  fxBegin(); drawHeld(false); for (const s of shots) if (seen(s)) drawShot(s); for (const f of fx) if (f.k === 'mark') drawMeteor(f); else if (f.see && f.k !== 'warn' && f.k !== 'puff' && f.k !== 'cura' && seen(f.x === undefined ? P : f, f.k === 'bolt' ? 400 : f.r)) drawFx(f);
+  drawRainRocks(); drawHitFx(); drawSparks();
+}
 function render() {
   if (!P) cam.x += .5;
   const q = calm ? 0 : shake;
@@ -595,7 +602,8 @@ function render() {
   for (const o of gems) if (seen(o)) drawGem(o);
   for (const f of fx) if (f.k === 'mark' || f.k === 'warn') drawFx(f);
   drawBodies();
-  const list = enemies.filter(e => seen(e, e.boss ? 220 : 90)); list.push(P, ...cityList(), ...propsNow, ...turrets, ...allies); if (G.ev?.x !== undefined && seen(G.ev, 90)) list.push(G.ev); if (G.tes && seen(G.tes, 90)) list.push(G.tes); list.sort((a, b) => depth(a) - depth(b));
+  const list = enemies.filter(e => seen(e, e.boss ? 220 : 90)); list.push(P, ...cityList(), ...propsNow, ...turrets, ...allies); if (G.ev?.x !== undefined && seen(G.ev, 90)) list.push(G.ev); if (G.tes && seen(G.tes, 90)) list.push(G.tes); const pd = depth(P), ordem = e => e.max && !e.boss && Math.abs(e.x - P.x) < 60 && Math.abs(e.y - P.y) < 70 ? Math.min(depth(e), pd - .01) : depth(e); list.sort((a, b) => ordem(a) - ordem(b)); // quem cerca o herói não o esconde
+  drawSmoke(); pintaFx(); fxEnd(.8); g.globalCompositeOperation = 'source-over'; // efeitos por baixo: os inimigos ficam sempre à vista
   for (const e of list) {
     if (e === P) { drawPlayer(); continue; } if (e.bld) { drawBuilding(e); continue; } if (e.prop) { drawProp(e); continue; } if (e.tur) { drawTurret(e); continue; } if (e.ally) { drawAlly(e); continue; } if (e.evento) { drawEvento(e); continue; }
     if (e.spr.beast) { if (e.boss.arena) continue; drawBeast(e); if (e.slow > 0 || e.dotT > 0) drawStatus(e); continue; }
@@ -606,10 +614,9 @@ function render() {
     if (e.slow > 0 || e.dotT > 0) drawStatus(e);
     if (e.elite) { g.fillStyle = '#300'; g.fillRect(e.x - 22, e.y - e.r * 2, 44, 5); g.fillStyle = '#ffc93c'; g.fillRect(e.x - 22, e.y - e.r * 2, 44 * Math.max(0, e.hp / e.max), 5); }
   }
-  drawDrops(); drawSmoke(); drawNight(); drawFinal(); drawRainMarks(); drawThreats(); drawVivos(); drawFoeMarks();
+  drawDrops(); drawNight(); drawFinal(); drawRainMarks(); drawThreats(); drawVivos(); drawFoeMarks();
   g.globalCompositeOperation = 'lighter';
-  drawHeld(true); drawSpec('meio'); fxBegin(); drawHeld(false); for (const s of shots) if (seen(s)) drawShot(s); for (const f of fx) if (f.k === 'mark') drawMeteor(f); else if (f.see && f.k !== 'warn' && f.k !== 'puff' && f.k !== 'cura' && seen(f.x === undefined ? P : f, f.k === 'bolt' ? 400 : f.r)) drawFx(f);
-  drawRainRocks(); drawHitFx(); drawSparks(); fxEnd();
+  drawHeld(true); drawSpec('meio'); fxEnd(.38); // a mesma pintura, bem fraca, por cima: dá para ver o golpe sem cobrir ninguém
   g.globalCompositeOperation = 'source-over';
   for (const p of parts) { g.fillStyle = p.c; g.fillRect(p.x - p.z / 2, p.y - p.z / 2, p.z, p.z); }
   drawLife(); drawWeather(); drawFoeShots(); if (showHit) drawHitboxes();
@@ -621,11 +628,15 @@ function render() {
   if (P.hurt > 0) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = P.hurt * .9; g.fillStyle = '#c00'; g.fillRect(0, 0, cv.width, cv.height); g.globalAlpha = 1; }
 }
 function drawPlayer() {
-  shadow(P.x, P.y + 21, 14); g.strokeStyle = '#ffffff'; g.globalAlpha = .65; g.lineWidth = 2; g.beginPath(); g.ellipse(P.x, P.y + 21, 19, 8, 0, 0, TAU); g.stroke(); g.globalAlpha = P.inv > 0 && P.hurt <= 0 && Math.floor(G.t * 14) % 2 ? .6 : 1;
+  shadow(P.x, P.y + 21, 14); g.globalAlpha = 1; g.beginPath(); g.ellipse(P.x, P.y + 21, 24, 10.5, 0, 0, TAU); g.fillStyle = '#ffffff3a'; g.fill(); g.strokeStyle = INK; g.lineWidth = 5; g.stroke(); g.strokeStyle = '#ffffff'; g.lineWidth = 2.5; g.stroke(); corpoHeroi();
+}
+function corpoHeroi(k = 1) {
+  g.globalAlpha = k * (P.inv > 0 && P.hurt <= 0 && Math.floor(G.t * 14) % 2 ? .6 : 1);
   const S0 = HERO_SPR[save.hero]; if (S0.sheet) drawHero(S0, P.x, P.y - P.lift, heroPose(), P.hurt > .15); else if (S0.img) drawSprite(S0, P.x, P.y - Math.abs(Math.sin(P.walk)) * 3, 1, P.side < 0, P.hurt > .15, Math.sin(P.walk) * .04); g.globalAlpha = 1;
 }
-/** Barra de vida: desenhada por cima do cenário, para nunca sumir atrás de um arbusto. */
+/** Herói de novo e barra de vida: desenhados por cima do cenário, para nunca sumir atrás de um arbusto. */
 function drawLife() {
+  corpoHeroi(.75); // o herói aparece por cima dos golpes, dos inimigos e até das árvores
   g.fillStyle = INK; g.fillRect(P.x - 23, P.y + 29, 46, 8); g.fillStyle = P.hp < P.maxHp * .3 ? '#ff4a4a' : '#46e05a'; g.fillRect(P.x - 21, P.y + 31, 42 * clamp(P.hp / P.maxHp, 0, 1), 4);
 }
 function drawFx(f) {
