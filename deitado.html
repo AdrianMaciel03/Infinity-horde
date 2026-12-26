@@ -34,7 +34,11 @@ function margens() {
 const emPe = () => innerHeight > innerWidth, querEmPe = () => { try { return localStorage.getItem('horda-infinita-tela') !== 'deitada'; } catch { return true; } };
 /** 90, -90 ou 0. Para ficar em pé em uma tela travada deitada (o aplicativo), o lado de cima depende de como o aparelho foi virado. */
 const giro = () => emPe() === querEmPe() ? 0 : emPe() ? 90 : (screen.orientation?.angle ?? window.orientation ?? 90) % 360 === 270 || window.orientation === -90 ? 90 : -90;
+/** O aplicativo Android 1.4 em diante vira a tela sozinho; nos outros lugares, a imagem gira aqui. */
+let avisado = null;
+function avisaApp() { const q = querEmPe(); if (window.AppTela && q !== avisado) { avisado = q; AppTela.emPe(q); } }
 function arrumar() {
+  avisaApp();
   const w = innerWidth, h = innerHeight, s = quadro.style, v = giro();
   if (v) { s.width = h + 'px'; s.height = w + 'px'; s.transform = v > 0 ? `translateX(${w}px) rotate(90deg)` : `translateY(${h}px) rotate(-90deg)`; } else { s.width = w + 'px'; s.height = h + 'px'; s.transform = 'none'; }
   scrollTo(0, 0); dentro().usarMargens?.();

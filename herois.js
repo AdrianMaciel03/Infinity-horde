@@ -78,7 +78,7 @@ const CONQ = [
   { id: 'bailarino', n: 'Bailarino', d: 'Esquive 1.500 vezes', i: 'esquiva', c: '#7ff6ff', goal: 1500, v: () => st.dash, coins: 250 },
   { id: 'coracoes', n: 'Coração Valente', d: 'Pegue 150 corações', i: 'vida', c: '#ff6a7e', goal: 150, v: () => st.hearts, coins: 250 },
   { id: 'arsenalreal', n: 'Vestido para a Guerra', d: 'Use um equipamento em cada espaço', i: 'g_armadura', c: '#a9c4e6', goal: 4, v: () => Object.keys(SLOTS).filter(worn).length, coins: 300 },
-  { id: 'investidor', n: 'Investidor', d: 'Compre 50 melhorias permanentes', i: 'moeda', c: '#ffd347', goal: 50, v: () => Object.values(save.up).reduce((a, b) => a + b, 0), coins: 500 },
+  { id: 'investidor', n: 'Investidor', d: 'Compre 50 melhorias permanentes', i: 'moeda', c: '#ffd347', goal: 50, v: () => Object.keys(save.ups).reduce((n, id) => n + upTotal(id), 0), coins: 500 },
   { id: 'dedicado', n: 'Dedicação', d: 'Jogue 60 partidas', i: 'escudo', c: '#c9d6f2', goal: 60, v: () => st.runs, coins: 500 },
 ];
 const full = n => Math.round(n).toLocaleString('pt-BR');
@@ -120,7 +120,7 @@ let askHero = null;
 function heroButton([id, h]) {
   const b = document.createElement('button'), own = hasHero(id), c = document.createElement('canvas'), s = HERO_SPR[id], C = h.conq && CONQ.find(o => o.id === h.conq);
   b.className = 'hero' + (save.hero === id ? ' on' : '') + (own ? '' : ' locked'); c.width = c.height = 128; const q = c.getContext('2d'); q.imageSmoothingEnabled = false; if (ART.faces) heroPortrait(q, id); else if (s?.img) q.drawImage(s.img, 0, 0, 128, 128); b.append(c);
-  let foot = `<small>${h.desc}</small><small class="sp">${ico('sp_' + id, SPEC[id].c)} ${SPEC[id].n}</small>`;
+  let foot = `<small>${h.desc}</small><small class="sp">${ico('sp_' + id, SPEC[id].c)} ${SPEC[id].n}</small>`; if (own && upTotal(id)) foot += `<small class="ups">Melhorias: ${upTotal(id)}</small>`;
   if (!own && h.cost) foot += `<u class="${save.coins >= h.cost ? '' : 'no'}">${askHero === id ? 'Confirmar compra?' : ico('moeda') + ' ' + full(h.cost)}</u>`;
   if (!own && C) foot += `<u class="no">${ico('cadeado')} ${C.d}<br>${full(Math.min(C.v(), C.goal))} de ${full(C.goal)}</u>`;
   b.insertAdjacentHTML('beforeend', `<b>${h.name}</b>${foot}`);
@@ -143,13 +143,16 @@ function showConq() {
 function setupHerois() {
   /* progresso salvo com defeito: descarta só a parte estragada, para o jogo sempre abrir */
   const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
-  save.up = obj(save.up); save.eq = obj(save.eq); save.done = obj(save.done);
+  save.eq = obj(save.eq); save.done = obj(save.done);
   if (!Array.isArray(save.heroes)) save.heroes = []; if (!Array.isArray(save.items)) save.items = [];
   for (const i of save.items) if (i && Array.isArray(i.a)) i.a = i.a.filter(a => Array.isArray(a) && ATTR[a[0]] && Number.isFinite(a[1]));
   save.items = save.items.filter(i => i && SLOTS[i.s] && [0, 1, 2, 3].includes(i.r) && i.a?.length);
   st = save.st = Object.assign({ k: save.bestKills || 0, boss: Math.floor((save.best || 0) / 5), elite: 0, evo: 0, evoRun: 0, arms: 0, perfect: 0, coins: save.coins || 0, runs: 0, sp: 0, spBest: 0, bk: {}, hw: {}, r10: {}, fast: 0, close: 0, kRun: save.bestKills || 0, time: 0, lvl: 0, pow: 0, wlv: 0, leg: 0, firm: 0, nightK: 0, dash: 0, hearts: 0 }, save.st);
   for (const k of ['bk', 'hw', 'r10', 'cb']) st[k] = obj(st[k]);
   if (!hasHero(save.hero)) save.hero = 'arqueira';
+  // até a versão 12 as melhorias valiam para todos: ficam com o herói escolhido agora (save.up não é mais lido)
+  const nums = v => Object.fromEntries(Object.entries(obj(v)).filter(([, n]) => Number.isFinite(n) && n > 0));
+  if (!save.ups) save.ups = { [save.hero]: nums(save.up) }; save.ups = obj(save.ups); for (const id in save.ups) save.ups[id] = nums(save.ups[id]);
   $('btnConq').onclick = showConq; $('btnConqBack').onclick = () => { $('conq').hidden = true; showMenu(); };
   addEventListener('keydown', e => { if (e.key === 'Escape' && !$('conq').hidden) $('btnConqBack').click(); }); checkConq();
 }

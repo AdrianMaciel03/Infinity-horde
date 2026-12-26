@@ -80,7 +80,7 @@ function newGame(run) { // run = partida guardada
     multi: 0, greed: 1, wis: 1, luck: 0, lvl: 1, xp: 0, need: 6, inv: 0, dash: 0, dashCd: 0, dx: 1, dy: 0, fx: 1, fy: 0, hurt: 0,
     weapons: [], powers: [], stats: {}, walk: 0, side: 1, vx: 0, vy: 0, atkT: 0, aimT: 0, face: 0, slay: 0, phoenix: false, moreRerolls: 0, dashMax: 2.2,
   };
-  for (const u of PERMA) u.fn(P, save.up[u.id] || 0);
+  for (const u of PERMA) u.fn(P, upDe(save.hero)[u.id] || 0);
   applyGear(P); HEROES[save.hero].apply(P); P.hp = P.maxHp;
   G = { mode: 'play', t: 0, round: 0, kills: 0, rk: 0, quota: 0, coins: 0, spawnT: 0, formT: 9, boss: null, rest: 0, pend: [], dmg: {}, rerolls: 2 + P.moreRerolls, found: [], haz: [], arena: null, final: false, won: false, chestRound: 0, night: 0, fade: 0, best0: save.best, paid: 0, seed: 1 + Math.floor(rand(9999)) };
   enemies = []; shots = []; foeShots = []; gems = []; fx = []; parts = []; texts = []; zones = []; timers = [];
@@ -689,13 +689,17 @@ const PERMA = [
   { id: 'haste', n: 'Agilidade', i: '⏩', d: '+3% ataque', fn: (p, l) => p.haste += .03 * l }, { id: 'armor', n: 'Defesa', i: '🛡️', d: '+3 armadura', fn: (p, l) => p.armor += 3 * l },
   { id: 'greed', n: 'Ganância', i: '💰', d: '+10% moedas', fn: (p, l) => p.greed += .1 * l }, { id: 'wis', n: 'Estudo', i: '📖', d: '+4% experiência', fn: (p, l) => p.wis += .04 * l },
 ];
+/** Melhorias permanentes de um herói: cada um tem as suas, pagas à parte. As moedas são de todos. */
+const upDe = id => save.ups[id] || (save.ups[id] = {});
+const upTotal = id => Object.values(save.ups[id] || {}).reduce((a, b) => a + b, 0);
 const permaCost = l => Math.round(30 * 1.32 ** l);
 function showMenu() {
   G.mode = 'menu'; P = null; letSleep(); $('hud').hidden = $('over').hidden = $('pause').hidden = $('cards').hidden = $('gear').hidden = $('conq').hidden = $('shop').hidden = $('combos').hidden = true; $('title').hidden = $('config').hidden = true; $('menu').hidden = false; stopCount(); runButton(); gearBadge();
   $('best').textContent = save.best ? `Recorde: round ${save.best} · ${fmt(save.bestKills)} abates${save.wins ? ` · ${save.wins} ${save.wins > 1 ? 'vitórias' : 'vitória'}` : ''}` : 'Sobreviva à horda e derrote Azgaroth no round 30.';
   $('bank').innerHTML = ico('moeda', '#ffd347') + ' ' + fmt(save.coins);
   $('spinfo').innerHTML = specLine(save.hero); $('heroes').replaceChildren(...Object.entries(HEROES).map(heroButton)); conqBadge();
-  $('perma').replaceChildren(...PERMA.map(u => { const l = save.up[u.id] || 0, c = permaCost(l), b = document.createElement('button'); b.className = 'perma'; b.disabled = save.coins < c; b.innerHTML = `${u.i} ${u.n} ${l}<small>${u.d}</small><u>${ico('moeda')} ${fmt(c)}</u>`; b.dataset.snd = 1; b.onclick = () => { snd('buy'); save.coins -= c; save.up[u.id] = l + 1; store(); showMenu(); }; return b; }));
+  $('permaN').textContent = 'Melhorias: ' + HEROES[save.hero].name; const up = upDe(save.hero);
+  $('perma').replaceChildren(...PERMA.map(u => { const l = up[u.id] || 0, c = permaCost(l), b = document.createElement('button'); b.className = 'perma'; b.disabled = save.coins < c; b.innerHTML = `${u.i} ${u.n} ${l}<small>${u.d}</small><u>${ico('moeda')} ${fmt(c)}</u>`; b.dataset.snd = 1; b.onclick = () => { snd('buy'); save.coins -= c; up[u.id] = l + 1; store(); showMenu(); }; return b; }));
 }
 /** Tela inicial: nome do jogo, Jogar e Configurar. Jogar leva à escolha do herói (showMenu). */
 function showTitle() { askHero = null; showMenu(); $('menu').hidden = true; $('title').hidden = false; }

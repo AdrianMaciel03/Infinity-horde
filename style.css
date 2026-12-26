@@ -44,6 +44,7 @@ h2{font-size:24px}
 .hero.on{border-color:#ffd347;background:#3b5288}
 .hero canvas{position:static;width:76px;height:76px;margin:auto}
 .hero small,.perma small{display:block;color:#cdd8f5;font-size:13px;margin-top:3px}
+.hero .ups{color:#ffe27a;font-weight:700}
 .perma{width:134px;padding:9px;font-size:14px}
 .perma u{display:block;text-decoration:none;color:#ffd347;margin-top:4px}
 .perma:disabled{opacity:.5;cursor:default}
