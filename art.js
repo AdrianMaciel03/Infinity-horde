@@ -6,16 +6,18 @@ CanvasRenderingContext2D.prototype.roundRect ??= function (x, y, w, h, r = 0) { 
 // inimigos comuns em 3D: ver inimigos.js. low = corpo baixo para os tiros; big = célula maior
 const FOE_SHEET = (foot, big, more) => ({ px: 1.5, foot, foe: big ? [176, 152, 88, 112] : [128, 112, 64, 84], rows: {}, ...more });
 const BOSS_SHEET = as => ({ px: 1.5, foot: 30, beast: as, as, rows: {} }); // chefes em 3D: ver chefes.js
-const HERO_SHEET = id => ({ px: 2, foot: 22, hero: 1, as: id }); // oito direções: ver hero.js
+const HERO_SHEET = id => ({ px: id === 'anao' ? 1.8 : 2, foot: 22, hero: 1, as: id }); // oito direções: ver hero.js
 // px = tamanho de cada pixel no mundo; foot = distância do centro do personagem até o chão
+const FACES = ['cavaleiro', 'arqueira', 'maga', 'barbaro', 'sombra', 'engenheiro', 'valquiria', 'necromante', 'druida', 'paladino', 'carrasco', 'samurai', 'piromante', 'gelida', 'anao']; // ordem dos retratos em assets/retratos.png
 const SHEETS = {
   goblin: FOE_SHEET(20, 0, { low: 1 }), orc: FOE_SHEET(28, 1, { low: 1 }), demon: FOE_SHEET(27, 1, { low: 1 }), golem: FOE_SHEET(34, 1),
   mago: FOE_SHEET(21, 0, { as: 'mage' }), skeleton: FOE_SHEET(20), spider: FOE_SHEET(16), frostSpider: FOE_SHEET(17), bat: FOE_SHEET(34),
   zumbi: FOE_SHEET(20, 0, { gore: '#5f7d2c' }), zumbi2: FOE_SHEET(20, 0, { gore: '#5f7d2c' }),
+  // chefes: só os dos próximos rounds ficam na memória, ver supremos.js
   dragao: BOSS_SHEET('dragon'), aranha: BOSS_SHEET('spiderQueen'), lich: BOSS_SHEET('lich'), azgaroth: BOSS_SHEET('azgaroth'), colosso: BOSS_SHEET('colosso'), hidra: BOSS_SHEET('hidra'),
-  ...Object.fromEntries(['olho', 'vazio', 'serafim'].map(k => [k, { ...BOSS_SHEET(k), lazy: 1 }])), // só perto do duelo: ver supremos.js
-  cavaleiro8: HERO_SHEET('cavaleiro'), arqueira8: HERO_SHEET('arqueira'), maga8: HERO_SHEET('maga'),
-  ...Object.fromEntries(['barbaro', 'sombra', 'engenheiro', 'valquiria', 'necromante', 'druida', 'paladino', 'carrasco'].map(k => [k + '8', HERO_SHEET(k)])),
+  minotauro: BOSS_SHEET('minotauro'), escorpiao: BOSS_SHEET('escorpiao'), anciao: BOSS_SHEET('anciao'),
+  olho: BOSS_SHEET('olho'), vazio: BOSS_SHEET('vazio'), serafim: BOSS_SHEET('serafim'),
+  ...Object.fromEntries(FACES.map(k => [k + '8', HERO_SHEET(k)])),
 };
 /** Na cidade, goblins e esqueletos aparecem como zumbis. Os atributos são os mesmos. */
 const CITY_SKIN = { goblin: 'zumbi', skeleton: 'zumbi2' };
@@ -24,14 +26,14 @@ const loadImage = src => new Promise(ok => { const i = new Image(); i.onload = (
 async function loadArt() {
   await Promise.all([
     ...Object.entries(SHEETS).map(async ([id, s]) => {
-      if (s.lazy) return;
-      const img = await loadImage(`assets/${id}.png`); if (!img) return; // sem a imagem, fica o desenho original
-      if (s.beast || s.foe) { SPR[s.as || id] = { ...s, sheet: img }; return; } // clareiam com a própria folha, sem cópia branca
-      if (s.hero) { HERO_SPR[s.as] = { ...s, sheet: img }; return; } // a cópia branca é feita só para o herói em uso
+      if (s.beast || s.hero) return; // entram na memória só quando fazem falta
+      const img = await loadImage(`assets/${s.foe ? 'f/' : ''}${id}.png`); if (!img) return; // sem a imagem, fica o desenho original
+      if (s.foe) { SPR[s.as || id] = { ...s, sheet: img, cut: CELLS[id] }; return; } // clareiam com a própria folha, sem cópia branca
       const hit = document.createElement('canvas'); hit.width = img.width; hit.height = img.height;
       const q = hit.getContext('2d'); q.drawImage(img, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = '#fff'; q.fillRect(0, 0, hit.width, hit.height);
       SPR[s.as || id] = { ...s, sheet: img, hit };
     }),
+    needHero(save.hero), loadImage('assets/retratos.png').then(i => ART.faces = i),
     loadImage('assets/arrow.png').then(i => ART.arrow = i),
     loadImage('assets/cenario.png').then(i => ART.props = i),
     loadImage('assets/predios.png').then(i => ART.city = i),

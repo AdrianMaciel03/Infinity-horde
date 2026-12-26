@@ -63,7 +63,7 @@ const GRAVADO = {
 const LATE = { knife1: .15, knife2: .15, slash: .05 }; // o golpe destas amostras demora: pula o começo
 let gemStreak = 0, gemLast = 0;
 function snd(name, ...tone) {
-  if (!ac || save.mute || voices > 64) return;
+  if (!ac || save.mute || voices > (TOUCH ? 40 : 64)) return;
   const t = ac.currentTime, d = SFX[name], gap = d?.gap ?? MAGIC_GAP[name] ?? tone[5] ?? .06;
   if (t - (lastSnd[name] ?? -9) < gap) return; lastSnd[name] = t;
   if (name === 'xp') { // cristais em sequência sobem de tom

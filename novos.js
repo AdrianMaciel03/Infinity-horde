@@ -76,5 +76,5 @@ function drawFoeMarks() {
 /** As folhas chegam em segundo plano: só fazem falta muitos minutos depois do começo. */
 function setupNovos() {
   const foot = { escudeiro: [27, 1], bomba: [21, 1], xama: [22, 1], fera: [26, 1, { low: 1 }] };
-  for (const k in foot) loadImage(`assets/${k}.png`).then(img => { if (img) SPR[k] = { ...FOE_SHEET(...foot[k]), sheet: img }; });
+  for (const k in foot) loadImage(`assets/f/${k}.png`).then(img => { if (img) SPR[k] = { ...FOE_SHEET(...foot[k]), sheet: img, cut: CELLS[k] }; });
 }

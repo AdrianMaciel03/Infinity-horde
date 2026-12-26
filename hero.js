@@ -33,6 +33,13 @@ function drawHero(s, x, y, pose, white) {
   g.drawImage(img, uf * 64, (dir * 8 + row) * 64, 64, 64, -32 + px, -45 - bob + py, 64, 64); g.restore();
 }
 /** Retrato do menu: de frente, levemente virado. */
-function heroPortrait(q, s) { for (const r of [0, 5]) q.drawImage(s.sheet, 14, (8 + r) * 64 + 12, 36, 36, 0, 0, 128, 128); }
+function heroPortrait(q, id) { if (ART.faces) q.drawImage(ART.faces, FACES.indexOf(id) * 36, 0, 36, 36, 0, 0, 128, 128); }
+/** Só a folha do herói escolhido fica na memória. Enquanto ela chega, ele não é desenhado; se falhar, vale o desenho simples. */
+let heroNow = '';
+function needHero(id) {
+  if (heroNow === id) return; if (HERO_SPR[heroNow]?.plain) HERO_SPR[heroNow] = HERO_SPR[heroNow].plain;
+  const s = SHEETS[id + '8'], plain = HERO_SPR[id] || SPR.orc; heroNow = id; HERO_SPR[id] = { ...s, plain };
+  return loadImage(`assets/${id}8.png`).then(img => { if (heroNow === id) { HERO_SPR[id] = img ? { ...s, plain, sheet: img } : plain; if (!img) heroNow = ''; } });
+}
 /** Ponta da arma, de onde sai o raio. Só visual. */
 const muzzle = () => [P.x + Math.cos(P.face) * 34, P.y - 20 + Math.sin(P.face) * 20];

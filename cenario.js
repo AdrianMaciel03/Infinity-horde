@@ -137,7 +137,7 @@ function drawGround() {
     else if (S.patch === 'agua' || S.patch === 'lago') { g.fillStyle = S.patch === 'agua' ? '#cfe8c8' : '#ffffff'; for (let i = 0; i < 7; i++) { const u = (t * .22 + i * .37) % 1, a = i * 2.4, q = .2 + (i % 3) * .17; g.globalAlpha = Math.sin(u * Math.PI) * .5; g.fillRect(p.x + Math.cos(a) * p.r * q - 9 + u * 10, p.y + Math.sin(a) * p.r * q * .6, 18 * Math.sin(u * Math.PI), 1.6); } g.globalAlpha = 1; }
   }
   g.imageSmoothingEnabled = true; if (T.city) drawRoads(x0, y0); g.imageSmoothingEnabled = false;
-  const sheet = tuftSheet(T), wind = (sky.k === 'chuva' ? 1 + sky.a : 1) * (calm ? .3 : 1), z = TUFT * P_PX, keep = quality < .6 ? 2 : 1; propsNow = [];
+  const sheet = tuftSheet(T), wind = (sky.k === 'chuva' ? 1 + sky.a : 1) * (calm ? .3 : 1), z = TUFT * P_PX, keep = quality < (TOUCH ? .9 : .6) ? 2 : 1; propsNow = [];
   for (let cy = Math.floor((y0 - 10) / CHUNK); cy <= Math.floor((y0 + VH + 210) / CHUNK); cy++) for (let cx = Math.floor((x0 - 100) / CHUNK); cx <= Math.floor((x0 + VW + 100) / CHUNK); cx++) {
     const c = chunkAt(T, cx, cy); if (!G.final) for (const p of c.props) propsNow.push(p);
     for (let i = 0; i < c.tufts.length; i += keep) {

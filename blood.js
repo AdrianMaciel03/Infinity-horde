@@ -18,13 +18,13 @@ function poolTex(color) {
 function bleed(e, n, v, dir) {
   const c = bloodOf(e); if (!c || !onScreen(e, 40)) return;
   n = Math.ceil(n * quality);
-  for (let i = 0; i < n && drops.length < 240 * quality; i++) {
+  for (let i = 0; i < n && drops.length < 240 * quality * VFX; i++) {
     const a = dir === undefined ? rand(TAU) : dir + rand(-.55, .55), s = rand(.25, 1) * v;
     drops.push({ x: e.x + rand(-.3, .3) * e.r, y: e.y + e.r * .8, z: rand(.6, 1.7) * e.r, vx: Math.cos(a) * s, vy: Math.sin(a) * s * .8, vz: rand(30, 190), w: 0, vw: 0, r: rand(1.3, 3.4) * (e.boss ? 1.6 : 1), c, t: 1.6 });
   }
 }
 function stain(x, y, r, c, t, grow = 0, a = .85) {
-  if (stains.length > 170 * quality) stains.shift();
+  if (stains.length > 170 * quality * VFX) stains.shift();
   stains.push({ x, y, r, c, img: poolTex(c), t, m: t, grow, a, w: rand(TAU) });
 }
 /** Chamado a cada golpe direto. (x, y) é de onde veio o ataque. */

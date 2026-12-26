@@ -83,6 +83,27 @@ const SPEC = {
     end() { shake = Math.max(shake, 5); snd('sword'); snd('ham'); const R = 135 * P.area; for (let i = 0; i < 3; i++) pushHit({ k: 'cut', x: P.x, y: P.y, a: i * 1.05, r: R * .75, t: .28, c: '#d2a6ff' }); for (const e of near(P.x, P.y, R)) { hit(e, sd(9), { kb: 260, src: SP }); if (e.hp > 0 && !e.boss && e.hp < e.max * .35) { e.src = SP; damage(e, e.hp, SP); } } },
     chao(s) { ringAt(P.x, P.y + 8, 135 * P.area, this.c, .6 * inOut(s)); },
     meio(s) { const u = Math.min(1, (1 - s.t / s.m) / .3); for (const e of s.l) { if (e.hp <= 0) continue; const a = Math.atan2(e.y - P.y, e.x - P.x), d = Math.hypot(e.x - P.x, e.y - P.y) * u; if (d < 66 && u === 1) continue; g.globalAlpha = 1; for (let q = 24, i = 0; q < d - 8; q += 15, i++) ws(i % 2 ? 'lado' : 'elo', P.x + Math.cos(a) * q, P.y - 4 + Math.sin(a) * q, a, 1); ws('carrasco', P.x + Math.cos(a) * d, P.y - 4 + Math.sin(a) * d, a, .42); } } },
+  samurai: { n: 'Três Luas', d: 'Três cortes velozes atravessam a horda, sem levar dano.', c: '#ff6a5c', cd: 22, t: .96,
+    step(s, dt) {
+      P.guard = .15; const n = 2 - Math.min(2, Math.floor(s.t / .32)), go = s.t % .32 > .14;
+      if (s.n !== n) { s.n = n; const e = nearest(P.x, P.y, 420); s.a = e ? Math.atan2(e.y - P.y, e.x - P.x) : P.face; P.face = s.a; snd('sword'); fx.push({ k: 'estocada', a: s.a, r: 230 * P.area, t: .24, m: .24, c: '#ffb0a4' });
+        lineHit(P.x, P.y, s.a, 230 * P.area, 38, sd(5), { kb: 60, src: SP }); pushHit({ k: 'cut', x: P.x + Math.cos(s.a) * 120, y: P.y + Math.sin(s.a) * 120, a: s.a + .5, r: 70, t: .26, c: '#ffd0c8' }); }
+      if (go) { P.x += Math.cos(s.a) * 900 * dt; P.y += Math.sin(s.a) * 900 * dt; if (every(s, dt, .045)) ghosts.push({ x: P.x, y: P.y, side: P.side, pose: heroPose(), t: .3 }); }
+    },
+    start() { P.aimT = 1.2; }, chao(s) { ringAt(P.x, P.y + 18, 34, this.c, .8 * inOut(s)); } },
+  piromante: { n: 'Coroa de Fogo', d: 'Por 5 s uma roda de chamas gira com você e queima quem encosta.', c: '#ff8a3c', cd: 25, t: 5,
+    start(s) { s.r = 128 * P.area; snd('e_fogo'); },
+    step(s, dt) { if (every(s, dt, .25)) for (const e of near(P.x, P.y, s.r + 14)) hit(e, sd(.72), { el: 'fogo', kb: 90, src: SP, noTrigger: 1 }); },
+    chao(s) { g.globalAlpha = .13 * inOut(s); g.fillStyle = '#ff5a1e'; g.beginPath(); g.ellipse(P.x, P.y + 8, s.r, s.r * .92, 0, 0, TAU); g.fill(); ringAt(P.x, P.y + 8, s.r, this.c, .7 * inOut(s)); },
+    meio(s) { const n = quality > .5 ? 9 : 6; for (let i = 0; i < n; i++) { const a = G.t * 2.8 + i * TAU / n; g.globalAlpha = .9 * inOut(s); flame('fogo', P.x + Math.cos(a) * s.r, P.y + 14 + Math.sin(a) * s.r * .92, 58, i * 1.7); } } },
+  gelida: { n: 'Inverno Sem Fim', d: 'Por 4 s o frio trava a horda ao redor. No fim, tudo se estilhaça.', c: '#a8e6ff', cd: 25, t: 4,
+    start(s) { s.r = 215 * P.area; snd('icecast'); },
+    step(s, dt) { if (every(s, dt, .5)) for (const e of near(P.x, P.y, s.r)) { e.slow = Math.max(e.slow, 1.2); hit(e, sd(.9), { src: SP, noTrigger: 1 }); } },
+    end(s) { snd('e_gelo'); shake = Math.max(shake, 4); let n = 0; for (const e of near(P.x, P.y, s.r)) { hit(e, sd(6), { el: 'gelo', kb: 200, src: SP, noTrigger: 1 }); if (!e.boss) e.root = 1; if (n++ < 8) debris(e.x, e.y, '#d5f1ff', 3, 190); } },
+    chao(s) { g.save(); g.translate(P.x, P.y + 8); g.scale(1, .92); g.globalAlpha = .5 * inOut(s); g.drawImage(TEX.ice, -s.r, -s.r, s.r * 2, s.r * 2); g.restore(); ringAt(P.x, P.y + 8, s.r, this.c, .7 * inOut(s)); } },
+  anao: { n: 'Forja do Trovão', d: 'Quatro marteladas seguidas: cada onda vai mais longe e atordoa.', c: '#ffc46a', cd: 25, t: 1.6,
+    step(s, dt) { if (!every(s, dt, .4)) return; s.n = (s.n || 0) + 1; const R = (75 + 45 * s.n) * P.area; snd('ham'); shake = Math.max(shake, 4); P.atkT = ATK_TIME; fx.push({ k: 'ring', r: R, t: .4, m: .4, c: this.c, ham: 1 }); crack(P.x, P.y + 14, R * .6); debris(P.x, P.y, '#6d5b48', 4, 220, true); for (const e of near(P.x, P.y, R)) { hit(e, sd(3.6), { kb: 170, src: SP }); if (!e.boss) e.root = Math.max(e.root || 0, .55); } },
+    start() {}, chao(s) { ringAt(P.x, P.y + 10, 255 * P.area, this.c, .5 * inOut(s)); } },
 };
 
 const spec = () => SPEC[save.hero];

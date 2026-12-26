@@ -39,7 +39,7 @@ function loadRun(r) {
 }
 function resumeRun() {
   const r = readRun(); if (!r) { dropRun(); showTitle(); return; }
-  $('title').hidden = true; save.hero = r.hero;
+  $('title').hidden = true; save.hero = r.hero; needHero(r.hero);
   try { play(r); } catch (e) { console.error(e); dropRun(); showTitle(); return; } // partida estragada não prende ninguém
   banner('Round ' + G.round, 'De volta à partida');
   if (G.pend.length) { countAfter = true; openCards(); } else startCount();

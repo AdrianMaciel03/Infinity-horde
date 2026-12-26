@@ -59,7 +59,7 @@ function setupArmas2() {
   for (const [v, a, b, eye] of [['', '#eafff4', '#8fdcb4', '#0f5a3a'], ['V', '#fff0ff', '#d49cff', '#5a0f7a']]) bakeW('alma' + v, 34, 34, q => { dot2(q, 0, -3, 12, grad(q, 0, -14, 0, 10, a, b), 11); q.fillStyle = b; q.beginPath(); q.roundRect(-7, 4, 14, 9, 3); q.fill(); dot2(q, -4.6, -2, 3.6, eye, 4.2); dot2(q, 5, -2, 3.6, eye, 4.2); dot2(q, -4.6, -2, 1.3, '#fff'); dot2(q, 5, -2, 1.3, '#fff'); for (const x of [-3.5, 0, 3.5]) wline(q, eye, 1.5, x, 8, x, 13); });
   for (const [v, a, b, c] of [['', '#d8ff9a', '#7a9a3a', '#4a3a1e'], ['V', '#ffc0e0', '#b8406a', '#3a1a2a']]) bakeW('raiz' + v, 24, 46, q => { shape(q, [[-7, 21], [-9, 4, -3, -6], [0, -14, 6, -21], [6, -8, 6, 0], [9, 10, 8, 21]], grad(q, -8, 0, 8, 0, b, c)); shape(q, [[-6, 6], [-11, -1], [-4, 0]], a); shape(q, [[6, 3], [11, -6], [5, -5]], a); wline(q, a, 1.6, -2, 15, 0, 0, 4, -14); });
 }
-Object.assign(HERO_PUSH, { barbaro: 2.6, sombra: 2.2, valquiria: 3, engenheiro: 1.6, necromante: 1.2, paladino: 2.2, druida: 1.2, carrasco: 2.8 });
+Object.assign(HERO_PUSH, { barbaro: 2.6, sombra: 2.2, valquiria: 3, engenheiro: 1.6, necromante: 1.2, paladino: 2.2, druida: 1.2, carrasco: 2.8, samurai: 2.8, piromante: 1.2, gelida: 1.2, anao: 2.6 });
 Object.assign(HIT_STYLE, { machado: ['cut', '#ffc89a'], adagas: ['cut', '#cdd4ff'], lanca: ['clash', '#ffe9a0'], torreta: ['clash', '#ffc27a'], almas: ['clash', '#8dffc4'], julgamento: ['clash', '#fff3b0'], espinhos: ['cut', '#c6ff8a'] });
 
 /* ===== Desenho ===== */

@@ -5,6 +5,10 @@ const NEW_HEROES = {
   sombra: { name: 'Sombra', weapon: 'adagas', desc: 'Adagas · +12% velocidade, +10% crítico, +40% dano crítico', cost: 1500, apply: p => { p.spd *= 1.12; p.crit += .1; p.critD += .4; } },
   engenheiro: { name: 'Engenheiro', weapon: 'torreta', desc: 'Torretas · +30% moedas, +15 armadura, +30 vida', cost: 3000, apply: p => { p.greed += .3; p.armor += 15; p.maxHp += 30; } },
   valquiria: { name: 'Valquíria', weapon: 'lanca', desc: 'Lança · +20% área, +12% vel. de ataque, +30 vida', cost: 5000, apply: p => { p.area += .2; p.haste += .12; p.maxHp += 30; } },
+  samurai: { name: 'Samurai', weapon: 'shuriken', desc: 'Estrela Lunar · +10% crítico, +10% vel. de ataque, +20 vida', cost: 7000, apply: p => { p.crit += .1; p.haste += .1; p.maxHp += 20; } },
+  gelida: { name: 'Dama do Gelo', weapon: 'gelo', desc: 'Orbe Glacial · +15% área, +10% dano, +20 vida', cost: 10000, apply: p => { p.area += .15; p.might += .1; p.maxHp += 20; } },
+  piromante: { name: 'Piromante', weapon: 'meteoro', desc: 'Meteoros · +20% dano, +10% área', conq: 'dragao', apply: p => { p.might += .2; p.area += .1; } },
+  anao: { name: 'Anão da Forja', weapon: 'martelo', desc: 'Martelo · +70 vida, +12 armadura', conq: 'colosso', apply: p => { p.maxHp += 70; p.armor += 12; } },
   necromante: { name: 'Necromante', weapon: 'almas', desc: 'Caveiras · +1 projétil em todas as armas', conq: 'ceifador', apply: p => p.multi += 1 },
   druida: { name: 'Druida', weapon: 'espinhos', desc: 'Raízes · +1,5 de vida/s, +25 vida', conq: 'mestre', apply: p => { p.regen += 1.5; p.maxHp += 25; } },
   paladino: { name: 'Paladino', weapon: 'julgamento', desc: 'Luz · +80 vida, +25% dano em chefes', conq: 'terror', apply: p => { p.maxHp += 80; p.slay += .25; } },
@@ -33,7 +37,7 @@ const CONQ = [
   { id: 'lendario', n: 'Dedo de Ouro', d: 'Tenha 3 equipamentos lendários', i: 'bau', c: '#ffb62e', goal: 3, v: () => save.items.filter(i => i.r === 3).length, coins: 400 },
   { id: 'rico', n: 'Tesouro Real', d: 'Junte 40.000 moedas ao todo', i: 'moeda', c: '#ffd347', goal: 40000, v: () => st.coins, coins: 1000 },
   { id: 'elenco', n: 'Companhia de Heróis', d: 'Tenha 8 heróis', i: 'trofeu', c: '#ffb62e', goal: 8, v: () => Object.keys(HEROES).filter(hasHero).length, coins: 1500 },
-  { id: 'irmandade', n: 'Irmandade dos Onze', d: 'Tenha todos os 11 heróis', i: 'trofeu', c: '#ff8ad0', goal: 11, v: () => Object.keys(HEROES).filter(hasHero).length, coins: 3000 },
+  { id: 'irmandade', n: 'Irmandade dos Quinze', d: 'Tenha todos os 15 heróis', i: 'trofeu', c: '#ff8ad0', goal: 15, v: () => Object.keys(HEROES).filter(hasHero).length, coins: 3000 },
   /* poder especial */
   { id: 'despertar', n: 'Despertar', d: 'Use o especial 10 vezes', i: 'sp_maga', c: '#9fd8ff', goal: 10, v: () => st.sp, coins: 50 },
   { id: 'supremo', n: 'Poder Supremo', d: 'Use o especial 300 vezes', i: 'sp_paladino', c: '#ffe98a', goal: 300, v: () => st.sp, coins: 500 },
@@ -69,7 +73,7 @@ const CONQ = [
   { id: 'firme', n: 'Pés no Chão', d: 'Passe 12 rounds seguidos sem esquivar', i: 'botas', c: '#d8b48a', goal: 12, v: () => st.firm, coins: 300 },
   /* carreira */
   { id: 'trindade', n: 'Versátil', d: 'Chegue ao round 10 com 5 heróis', i: 'multi', c: '#9be35a', goal: 5, v: () => Object.keys(st.r10).length, coins: 300 },
-  { id: 'todos', n: 'Mestre de Todos', d: 'Chegue ao round 10 com os 11 heróis', i: 'multi', c: '#ff8ad0', goal: 11, v: () => Object.keys(st.r10).length, coins: 3000 },
+  { id: 'todos', n: 'Mestre de Todos', d: 'Chegue ao round 10 com os 15 heróis', i: 'multi', c: '#ff8ad0', goal: 15, v: () => Object.keys(st.r10).length, coins: 3000 },
   { id: 'noite', n: 'Filho da Noite', d: 'Abata 6.000 inimigos à noite', i: 'e_sombra', c: '#a48cff', goal: 6000, v: () => st.nightK, coins: 400 },
   { id: 'bailarino', n: 'Bailarino', d: 'Esquive 1.500 vezes', i: 'esquiva', c: '#7ff6ff', goal: 1500, v: () => st.dash, coins: 250 },
   { id: 'coracoes', n: 'Coração Valente', d: 'Pegue 150 corações', i: 'vida', c: '#ff6a7e', goal: 150, v: () => st.hearts, coins: 250 },
@@ -115,7 +119,7 @@ function noteWeapon(evolved) { st.arms = Math.max(st.arms, P.weapons.length); if
 let askHero = null;
 function heroButton([id, h]) {
   const b = document.createElement('button'), own = hasHero(id), c = document.createElement('canvas'), s = HERO_SPR[id], C = h.conq && CONQ.find(o => o.id === h.conq);
-  b.className = 'hero' + (save.hero === id ? ' on' : '') + (own ? '' : ' locked'); c.width = c.height = 128; const q = c.getContext('2d'); q.imageSmoothingEnabled = false; if (s?.sheet) heroPortrait(q, s); else if (s) q.drawImage(s.img, 0, 0, 128, 128); b.append(c);
+  b.className = 'hero' + (save.hero === id ? ' on' : '') + (own ? '' : ' locked'); c.width = c.height = 128; const q = c.getContext('2d'); q.imageSmoothingEnabled = false; if (ART.faces) heroPortrait(q, id); else if (s?.img) q.drawImage(s.img, 0, 0, 128, 128); b.append(c);
   let foot = `<small>${h.desc}</small><small class="sp">${ico('sp_' + id, SPEC[id].c)} ${SPEC[id].n}</small>`;
   if (!own && h.cost) foot += `<u class="${save.coins >= h.cost ? '' : 'no'}">${askHero === id ? 'Confirmar compra?' : ico('moeda') + ' ' + full(h.cost)}</u>`;
   if (!own && C) foot += `<u class="no">${ico('cadeado')} ${C.d}<br>${full(Math.min(C.v(), C.goal))} de ${full(C.goal)}</u>`;
@@ -124,7 +128,7 @@ function heroButton([id, h]) {
     if (own) { save.hero = id; askHero = null; }
     else if (h.cost && save.coins >= h.cost) { if (askHero !== id) { askHero = id; snd('click'); return showMenu(); } save.coins -= h.cost; save.heroes.push(id); save.hero = id; askHero = null; snd('evolve'); checkConq(); }
     else { snd('close'); if (C) showConq(); return; }
-    store(); showMenu();
+    needHero(save.hero); store(); showMenu();
   };
   return b;
 }

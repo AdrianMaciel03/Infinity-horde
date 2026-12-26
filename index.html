@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<script>
+/* No celular o jogo abre sempre deitado, dentro de deitado.html. O aplicativo novo já abre deitado sozinho. */
+if (window === top && location.protocol !== 'file:' && matchMedia('(pointer:coarse)').matches && !/Deitado/.test(navigator.userAgent)) location.replace('deitado.html');
+</script>
 <meta name="theme-color" content="#101833">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -143,6 +147,7 @@
 <script src="toque.js"></script>
 <script src="sprites.js"></script>
 <script src="icons.js"></script>
+<script src="recortes.js"></script>
 <script src="art.js"></script>
 <script src="effects.js"></script>
 <script src="realfx.js"></script>
@@ -170,6 +175,7 @@
 <script src="derrota.js"></script>
 <script src="supremos.js"></script>
 <script src="herois.js"></script>
+<script src="golpes.js"></script>
 <script src="partida.js"></script>
 <script src="game.js"></script>
 </body>

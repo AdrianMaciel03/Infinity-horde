@@ -27,9 +27,9 @@ function foeFrame(e) {
   return [side * 2, e.still ? 0 : Math.floor((e.gait ?? 0) * e.spd * .16 + e.ph) & 7, m];
 }
 function foeCell(s, x, y, k, r, f, m, white) {
-  const [w, h, ax, ay] = s.foe, u = s.px * k; g.save(); g.imageSmoothingEnabled = false; g.translate(x, y + s.foot * k); g.scale(u * m, u);
-  g.drawImage(s.sheet, f * w, r * h, w, h, -ax, -ay, w, h);
-  if (white) { g.globalCompositeOperation = 'lighter'; g.globalAlpha *= .75; g.drawImage(s.sheet, f * w, r * h, w, h, -ax, -ay, w, h); }
+  const [, , ax, ay] = s.foe, u = s.px * k; g.save(); g.imageSmoothingEnabled = false; g.translate(x, y + s.foot * k); g.scale(u * m, u);
+  cellAt(s, r, f, ax, ay);
+  if (white) { g.globalCompositeOperation = 'lighter'; g.globalAlpha *= .75; cellAt(s, r, f, ax, ay); }
   g.restore();
 }
 function drawFoe(e) { const [r, f, m] = foeFrame(e); foeCell(e.spr, e.x, e.y - (e.z || 0), e.size, r, f, m, e.hit > 0); }

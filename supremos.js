@@ -18,13 +18,17 @@ function duelFor(r) { return r === DUEL_ROUND ? DUELO : r > FINAL_ROUND && r % 1
 /** Voltas completas pelos supremos: cada uma dá uma estrela. */
 const lapOf = r => r > FINAL_ROUND ? Math.floor((r - (duelFor(r) ? 40 : 30)) / 40) : 0;
 
-/* As folhas grandes só são carregadas quando o duelo está perto. */
-const LAZY = {};
-function needBoss(k) {
-  if (SPR[k] || LAZY[k]) return; const s = SHEETS[k]; if (!s) return;
-  LAZY[k] = loadImage(`assets/${k}.png`).then(img => { if (!img) { delete LAZY[k]; return; } SPR[k] = { ...s, sheet: img }; if (G?.boss?.boss.spr === k) G.boss.spr = SPR[k]; });
+/* As folhas dos chefes são grandes: ficam na memória só as dos próximos rounds. */
+const LAZY = {}, sheetOf = Object.fromEntries(Object.entries(SHEETS).filter(([, s]) => s.beast).map(([id, s]) => [s.as, id]));
+const bossAt = r => duelFor(r) || (isFinal(r) ? { spr: 'azgaroth' } : r % 5 === 0 ? commonBoss(r) : null);
+function needBoss(k, tries = 0) {
+  if (LAZY[k] && !tries) return; const id = sheetOf[k], s = LAZY[k] || (SPR[k] = LAZY[k] = { ...SHEETS[id], cut: CELLS[id] });
+  loadImage(`assets/f/${id}.png`).then(img => { if (img) s.sheet = img; else if (LAZY[k] === s && tries < 20) setTimeout(() => needBoss(k, tries + 1), 2000); });
 }
-function prepareBosses() { for (let r = G.round; r < G.round + 4; r++) { const d = duelFor(r); if (d) needBoss(d.spr); } }
+function prepareBosses() {
+  const want = new Set(); for (let r = G.round; r < G.round + 4; r++) { const b = bossAt(r); if (b) want.add(b.spr); }
+  for (const k in LAZY) if (!want.has(k)) { delete LAZY[k]; delete SPR[k]; } want.forEach(k => needBoss(k));
+}
 
 /** Couraça do duelo: dano rápido demais quase não entra, para cada fase durar ao menos uns "least" segundos e mostrar os golpes. */
 function armored(e, d) { const a = Math.max(0, e.allow ?? d), k = Math.min(d, a); e.allow = a - k; return k + (d - k) * .12; }
@@ -35,7 +39,7 @@ const inArena = (x, y, m = 60) => { const A = G.arena, dx = x - A.x, dy = y - A.
 function blink(e, x, y) { const puff = () => smoke(e.x, e.y + 20, { n: 10, r: 20, v: 60, t: .9, a: .6, c: '#5a3a8a' }); puff();[e.x, e.y] = inArena(x, y); e.kx = e.ky = 0; e.face = toHero(e); puff(); snd('g_fantasma'); }
 Object.assign(ATTACKS, {
   /* cavaleiro */
-  corte(e) { const n = e.phase + 1; e.st += n * .8; for (let i = 0; i < n; i++) later(e, i * .8, () => { swing(e); e.hold = .62; danger({ k: 'cone', x: e.x, y: e.y, a: toHero(e), w: .78, r: 235, t: .62, dmg: 20 }); }); },
+  corte(e) { const n = e.phase + 1; e.st += n * .9; for (let i = 0; i < n; i++) later(e, i * .9, () => { swing(e); e.hold = .8; danger({ k: 'cone', x: e.x, y: e.y, a: toHero(e), w: .72, r: 235, t: .8, dmg: 20 }); }); },
   giro(e) { e.hold = 1.7 + (e.phase === 3 ? .5 : 0); e.st += .9; danger({ k: 'circle', x: e.x, y: e.y, r: 165, t: .85, dmg: 20 }); danger({ k: 'donut', x: e.x, y: e.y, r0: 165, r: 345, t: 1.55, dmg: 20 }); if (e.phase === 3) danger({ k: 'donut', x: e.x, y: e.y, r0: 345, r: 540, t: 2.2, dmg: 20 }); },
   ondas(e) { const n = e.phase === 1 ? 1 : 2; e.hold = .8 * n; e.st += .7 * (n - 1); for (let v = 0; v <= n; v++) later(e, v * .7, () => { swing(e); const a = toHero(e), m = v % 2 ? [-.42, -.14, .14, .42] : [-.28, 0, .28]; for (const o of m) danger({ k: 'ray', x: e.x, y: e.y, a: a + o, w: 20, r: 900, t: .8, dmg: 18 }); }); },
   sombra(e) { const a = Math.atan2(P.vy, P.vx) + Math.PI + rand(-.5, .5); blink(e, P.x + Math.cos(a) * 135, P.y + Math.sin(a) * 135); e.hold = .8; danger({ k: 'circle', x: e.x, y: e.y, r: 150, t: .8, dmg: 20 }); e.st += .6; later(e, .95, () => { swing(e); e.hold = .6; danger({ k: 'cone', x: e.x, y: e.y, a: toHero(e), w: .7, r: 300, t: .6, dmg: 20 }); }); },

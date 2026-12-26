@@ -1,5 +1,6 @@
 'use strict';
 /* Segunda fase dos chefes comuns: com metade da vida eles entram em fúria e trocam de ataques.
+   Quem escolhe o golpe é rageAI, em golpes.js, junto com os golpes mais novos.
    Todo golpe que fere aparece antes no chão, em vermelho; a teia é branca e só deixa o herói lento.
    As áreas de perigo ficam em G.bz: { k: circle | line | cone | web, t: aviso, on: tempo ferindo }. */
 const RAGE = {
@@ -35,7 +36,7 @@ function rush(e) { snd('investida'); const a = toHero(e); e.charge = 1.6; e.cx =
 /** A fúria sempre acontece: nenhum golpe pula a metade da vida, e o chefe não apanha enquanto se transforma. */
 function rageGuard(e, d) { return e.immune > 0 ? 0 : e.phase === 2 ? d : Math.min(d, e.hp - e.max * .5); }
 function enrage(e) {
-  const R = RAGE[e.boss.spr]; e.phase = 2; e.immune = 1.3; e.st = .7; e.pat = 0; e.charge = 0; e.spd = 70; foeShots = []; e.dotT = 0; shake = Math.max(shake, 9);
+  const R = RAGE[e.boss.spr]; e.phase = 2; e.immune = 1.3; e.st = .7; e.pat = 0; e.charge = 0; e.hold = 0; e.leap = e.spin = null; e.lift = 0; G.bz = []; e.spd = 70; foeShots = []; e.dotT = 0; shake = Math.max(shake, 9);
   banner(R.n, R.d); snd('quake'); roar(e); explosionVfx(e.x, e.y, 80, undefined, e.boss.c);
 }
 /** Da fase 2 em diante quase todo golpe é uma marca no chão: entre eles o chefe continua atirando no herói. */
@@ -44,16 +45,6 @@ function keepShooting(e, dt) {
   e.quiet = (e.quiet || 0) + dt;
   if (e.quiet < (e.phase > 2 ? 2 : 2.4) || e.charge > 0 || e.leap || G.haz?.some(h => h.k === 'safe')) return;
   const a = toHero(e), n = e.phase > 2 ? 2 : 1; for (let i = -n; i <= n; i++) foe(e.x, e.y, a + i * .24, 185, 12, e.boss.c);
-}
-/** Devolve a velocidade do chefe na fase 2, ou null enquanto ele ainda está na primeira. */
-function rageAI(e, dt, d, sp) {
-  if (e.immune > 0) { e.immune -= dt; return 0; }
-  if (e.phase !== 2) { if (e.hp > e.max * .501) return null; enrage(e); return 0; }
-  if (e.leap) { const l = e.leap, u = 1 - Math.max(0, l.t -= dt) / l.m, k = clamp((u - .3) / .7, 0, 1); e.x = l.x0 + (l.x - l.x0) * k; e.y = l.y0 + (l.y - l.y0) * k; e.lift = Math.sin(k * Math.PI) * 130; e.kx = e.ky = 0; if (l.t <= 0) { e.leap = null; e.lift = 0; e.hold = .45; shake = Math.max(shake, 7); } return 0; }
-  if (e.hold > 0) { if ((e.hold -= dt) <= 0) e.spin = null; return 0; }
-  if (e.charge > 0) { e.charge -= dt; if (e.charge <= 0 && e.again-- > 0) rush(e); return e.charge > 1 ? 0 : 440; }
-  if ((e.st -= dt) <= 0) { const p = RAGE[e.boss.spr].plan; e.st = Math.max(1.3, 2 - G.round * .015); e.move = p[e.pat++ % p.length]; RAGE_MOVES[e.move](e); }
-  return d < (e.spr.beast ? 16 : 40) ? 0 : sp;
 }
 function threatHits(h) {
   const dx = P.x - h.x, dy = P.y + 12 - h.y, q = Math.hypot(dx, dy);

@@ -38,11 +38,13 @@ function beastFrame(e) {
 }
 function beastMouth(e) { const lift = e.lift || 0, [r, f, m] = beastFrame(e), p = beastOf(e).mouth[r][f], u = e.spr.px || 1.5; return [e.x + p[0] * u * m, e.y + BST_FOOT - lift + p[1] * u]; }
 function beastCell(s, x, y, r, f, m, white) {
-  const u = s.px, { w = BST_W, h = BST_H, ax = BST_AX, ay = BST_AY } = BEAST[s.beast]; g.save(); g.imageSmoothingEnabled = false; g.translate(x, y); g.scale(u * m, u); const a = g.globalAlpha;
-  g.drawImage(s.sheet, f * w, r * h, w, h, -ax, -ay, w, h);
-  if (white) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = a * white; g.drawImage(s.sheet, f * w, r * h, w, h, -ax, -ay, w, h); } g.restore();
+  const u = s.px, { ax = BST_AX, ay = BST_AY } = BEAST[s.beast]; g.save(); g.imageSmoothingEnabled = false; g.translate(x, y); g.scale(u * m, u); const a = g.globalAlpha;
+  if (!s.sheet) { g.fillStyle = '#1b1524'; g.beginPath(); g.ellipse(0, -40, 26, 42, 0, 0, TAU); g.fill(); g.restore(); return; } // a folha ainda está chegando
+  cellAt(s, r, f, ax, ay);
+  if (white) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = a * white; cellAt(s, r, f, ax, ay); } g.restore();
 }
 function drawBeast(e) {
+  if (e.leap?.under) return; // debaixo da areia
   const [r, f, m] = beastFrame(e), gy = e.y + BST_FOOT, a = beastDir(e) * Math.PI / 4, air = lunging(e), B = beastOf(e), k = B.wide / 58, heat = B.heat ? e.phase - 1 : 0;
   g.fillStyle = air && B.air ? '#0003' : '#0005'; g.beginPath(); g.ellipse(e.x, gy, k * (58 + 30 * Math.abs(Math.cos(a))), k * (26 + 12 * Math.abs(Math.sin(a))), 0, 0, TAU); g.fill();
   for (let i = 0; i < heat * 3 + (e.immune > 0 ? 3 : 0); i++) { const b = i * 2.4 + 1; flame('fogo', e.x + Math.cos(b) * 62, gy + Math.sin(b) * 16 - 4, 74 + heat * 22 + 18 * Math.sin(i * 5), i); }

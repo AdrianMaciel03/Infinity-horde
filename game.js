@@ -63,6 +63,9 @@ const BOSS = [
   { spr: 'lich', name: 'Rei Lich', c: '#54f0a5' },
   { spr: 'colosso', name: 'Colosso Ancestral', c: '#ffb04a' },
   { spr: 'hidra', name: 'Hidra do Pântano', c: '#9be35a' },
+  { spr: 'minotauro', name: 'Minotauro do Labirinto', c: '#ff8a4a' },
+  { spr: 'escorpiao', name: 'Escorpião Imperial', c: '#d8ff5a' },
+  { spr: 'anciao', name: 'Ancião da Floresta', c: '#8dff6a' },
 ];
 
 /* ===== Estado ===== */
@@ -79,7 +82,7 @@ function newGame(run) { // run = partida guardada
   };
   for (const u of PERMA) u.fn(P, save.up[u.id] || 0);
   applyGear(P); HEROES[save.hero].apply(P); P.hp = P.maxHp;
-  G = { mode: 'play', t: 0, round: 0, kills: 0, rk: 0, quota: 0, coins: 0, spawnT: 0, formT: 9, boss: null, rest: 0, pend: [], dmg: {}, rerolls: 2 + P.moreRerolls, found: [], haz: [], arena: null, final: false, won: false, chestRound: 0, night: 0, fade: 0, best0: save.best, paid: 0 };
+  G = { mode: 'play', t: 0, round: 0, kills: 0, rk: 0, quota: 0, coins: 0, spawnT: 0, formT: 9, boss: null, rest: 0, pend: [], dmg: {}, rerolls: 2 + P.moreRerolls, found: [], haz: [], arena: null, final: false, won: false, chestRound: 0, night: 0, fade: 0, best0: save.best, paid: 0, seed: 1 + Math.floor(rand(9999)) };
   enemies = []; shots = []; foeShots = []; gems = []; fx = []; parts = []; texts = []; zones = []; timers = [];
   clearVfx(); cam.x = cam.y = 0; solidKey = '';
   resetSpecial(); addWeapon(HEROES[save.hero].weapon, 1);
@@ -116,12 +119,19 @@ function rollType(group) { // group = formação: só os tipos simples vêm em b
   for (let i = 0; i < list.length; i++) if ((r -= w[i]) <= 0) return list[i][0];
   return 'goblin';
 }
+/** Chefes comuns: a ordem é sorteada a cada partida (G.seed) e nenhum repete antes de todos aparecerem. */
+const commonIndex = r => !G.seed ? r / 5 - 1 : r < FINAL_ROUND ? r / 5 - 1 : 5 + (r - 35) / 10;
+const bossOrder = lap => {
+  const l = BOSS.map((b, k) => [cellHash(G.seed + k * 7.3, lap * 3.1 + 1), b]).sort((a, b) => a[0] - b[0]).map(o => o[1]);
+  if (lap && bossOrder(lap - 1)[l.length - 1] === l[0]) [l[0], l[1]] = [l[1], l[0]]; return l;
+};
+const commonBoss = r => { const i = commonIndex(r), n = BOSS.length; return G.seed ? bossOrder(Math.floor(i / n))[i % n] : BOSS[i % 5]; }; // sem seed: partida guardada antes do sorteio
 function spawnBoss() {
   G.bossHurt = false;
   if (G.final) return spawnFinal();
-  const n = G.round / 5 - 1, b = BOSS[n % BOSS.length], [x, y] = spawnPos(-Math.PI / 2);
+  const n = G.round / 5 - 1, lap = Math.floor(commonIndex(G.round) / (G.seed ? BOSS.length : 5)), b = commonBoss(G.round), [x, y] = spawnPos(-Math.PI / 2);
   const hp = 520 * hpScale() * (1 + n * .35);
-  G.boss = { type: 'boss', boss: b, name: b.name + (n >= BOSS.length ? ' ' + '★'.repeat(Math.min(5, Math.floor(n / BOSS.length))) : ''), spr: SPR[b.spr], x, y, hp, max: hp, spd: 62, r: 46, size: 1, dmg: 26, xp: 60 + G.round * 6, kx: 0, ky: 0, hit: 0, slow: 0, dot: 0, dotT: 0, ph: 0, st: 2.5, pat: 0, charge: 0 };
+  G.boss = { type: 'boss', boss: b, name: b.name + (lap ? ' ' + '★'.repeat(Math.min(5, lap)) : ''), spr: SPR[b.spr], x, y, hp, max: hp, spd: 62, r: 46, size: 1, dmg: 26, xp: 60 + G.round * 6, kx: 0, ky: 0, hit: 0, slow: 0, dot: 0, dotT: 0, ph: 0, st: 2.5, pat: 0, charge: 0 };
   enemies.push(G.boss);
 }
 function spawning(dt) {
@@ -325,12 +335,13 @@ const WEAPONS = {
 /** Há alvo ao alcance? Arco, espada e raio esperam um inimigo por perto; assim o herói não ataca o ar. */
 const swordReach = w => (118 + Math.min(w.lv, 30) * 4) * P.area;
 function hasTarget(w) {
+  if (w.id === 'martelo') return near(P.x, P.y, (125 + Math.min(w.lv, 30) * 5) * P.area).length > 0;
   if (w.id === 'espada') return near(P.x, P.y, swordReach(w)).length > 0;
   if (w.id === 'lanca') return near(P.x, P.y, lanceR(w)).length > 0;
-  const R = WEAPONS[w.id].reach || { arco: 520, raio: 430 }[w.id];
+  const R = WEAPONS[w.id].reach || { arco: 520, raio: 430, meteoro: 430, shuriken: 400, gelo: 430, serpente: 330, veneno: 300 }[w.id];
   return !R || enemies.some(e => e.hp > 0 && Math.hypot(e.x - P.x, e.y - P.y) < R && Math.abs(e.x - cam.x) < VW / 2 + e.r && Math.abs(e.y - cam.y) < VH / 2 + e.r);
 }
-const AIMED = { arco: 1, espada: 1, raio: 1, machado: 1, adagas: 1, lanca: 1, torreta: 1, almas: 1, julgamento: 1, espinhos: 1 }; // armas que fazem o herói se virar para o alvo
+const AIMED = { arco: 1, espada: 1, raio: 1, machado: 1, adagas: 1, lanca: 1, torreta: 1, almas: 1, julgamento: 1, espinhos: 1, shuriken: 1, meteoro: 1, gelo: 1 }; // armas que fazem o herói se virar para o alvo
 const WEAPON_SND = { shuriken: 'disc', gelo: 'icecast', veneno: 'flask', falcao: 'feather' };
 const falconPos = (i, n, back = 0) => [P.x + Math.cos((G.t - back) * 1.7 + i * TAU / n) * 58 - P.vx * back * .5, P.y - 22 + Math.sin((G.t - back) * 1.7 + i * TAU / n) * 34 - P.vy * back * .5];
 const MAX_WEAPONS = 8; // depois disso as cartas só melhoram as armas que o herói já tem
@@ -507,18 +518,7 @@ function foe(x, y, a, v, dmg, c, who = G.boss) { if (who === G.boss) { bossSnd('
 function bossAI(e, dt, dx, dy, d, sp) {
   keepShooting(e, dt);
   if (e.boss.arena) return finalAI(e, dt, dx, dy, d, sp);
-  const rage = rageAI(e, dt, d, sp); if (rage !== null) return rage;
-  if (e.charge > 0) { e.charge -= dt; return e.charge > 1 ? 0 : 430; }
-  if ((e.st -= dt) <= 0) {
-    e.st = Math.max(1.5, 2.9 - G.round * .02); const a = Math.atan2(dy, dx), n = Math.min(34, 12 + Math.floor(G.round / 4));
-    switch (e.pat++ % 4) {
-      case 0: for (let i = 0; i < n; i++) foe(e.x, e.y, i / n * TAU, 145, 14, e.boss.c); break;
-      case 1: snd('investida'); e.charge = 1.7; e.cx = dx; e.cy = dy; fx.push({ k: 'warn', x: e.x, y: e.y, a, r: 430, t: .7, m: .7, c: '#ff3030' }); break;
-      case 2: for (let i = -3; i <= 3; i++) foe(e.x, e.y, a + i * .17, 215, 14, e.boss.c); break;
-      case 3: bossSnd('call', 'elite'); for (let i = 0; i < 7; i++) addEnemy(e.boss.spr === 'spiderQueen' || e.boss.spr === 'hidra' ? 'spider' : e.boss.spr === 'lich' ? 'skeleton' : 'goblin', e.x + rand(-80, 80), e.y + rand(-80, 80));
-    }
-  }
-  return d < (e.spr.beast ? 16 : 40) ? 0 : sp;
+  return rageAI(e, dt, d, sp);
 }
 function moveShots(dt) {
   for (const s of shots) {
@@ -588,7 +588,7 @@ function render() {
   const q = calm ? 0 : shake;
   g.setTransform(S, 0, 0, S, cv.width / 2 - (cam.x + rand(-q, q)) * S, cv.height / 2 - (cam.y + rand(-q, q)) * S);
   drawGround(); if (!P) return; drawFauna(); drawDecals(); drawHeldShadows(); drawSplashes(); drawLamps();
-  const seen = (o, m = 60) => Math.abs(o.x - cam.x) < VW / 2 + m && Math.abs(o.y - cam.y) < VH / 2 + m;
+  fxRoom(); const seen = (o, m = 60) => Math.abs(o.x - cam.x) < VW / 2 + m && Math.abs(o.y - cam.y) < VH / 2 + m;
   for (const z of zones) if (seen(z, z.r)) drawZone(z);
   drawSpec('chao'); drawWebs();
   for (const o of gems) if (seen(o)) drawGem(o);
@@ -607,21 +607,21 @@ function render() {
   }
   drawDrops(); drawSmoke(); drawNight(); drawFinal(); drawRainMarks(); drawThreats(); drawFoeMarks();
   g.globalCompositeOperation = 'lighter';
-  drawHeld(true); drawSpec('meio'); fxBegin(); drawHeld(false); for (const s of shots) if (seen(s)) drawShot(s); for (const f of fx) if (f.k === 'mark') drawMeteor(f); else if (f.k !== 'warn' && f.k !== 'puff' && f.k !== 'cura') drawFx(f);
+  drawHeld(true); drawSpec('meio'); fxBegin(); drawHeld(false); for (const s of shots) if (seen(s)) drawShot(s); for (const f of fx) if (f.k === 'mark') drawMeteor(f); else if (f.see && f.k !== 'warn' && f.k !== 'puff' && f.k !== 'cura' && seen(f.x === undefined ? P : f, f.k === 'bolt' ? 400 : f.r)) drawFx(f);
   drawRainRocks(); drawHitFx(); drawSparks(); fxEnd();
   g.globalCompositeOperation = 'source-over';
   for (const p of parts) { g.fillStyle = p.c; g.fillRect(p.x - p.z / 2, p.y - p.z / 2, p.z, p.z); }
   drawLife(); drawWeather(); drawFoeShots(); if (showHit) drawHitboxes();
   g.save(); drawFade(); g.restore();
   g.textAlign = 'center'; g.lineJoin = 'round'; g.strokeStyle = INK; g.lineWidth = 3.5;
-  for (const t of texts) { g.globalAlpha = Math.min(1, t.t * 3); g.font = `900 ${t.z}px "Trebuchet MS",sans-serif`; g.strokeText(t.s, t.x, t.y); g.fillStyle = t.c; g.fillText(t.s, t.x, t.y); }
+  for (const t of texts.slice(TOUCH ? -14 : -40)) { g.globalAlpha = Math.min(1, t.t * 3); g.font = `900 ${t.z}px "Trebuchet MS",sans-serif`; g.strokeText(t.s, t.x, t.y); g.fillStyle = t.c; g.fillText(t.s, t.x, t.y); }
   g.globalAlpha = 1; drawEventHint();
   if (stick.on) { g.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); g.globalAlpha = .35; g.fillStyle = '#fff'; g.beginPath(); g.arc(stick.x, stick.y, 52, 0, TAU); g.fill(); g.globalAlpha = .8; g.beginPath(); g.arc(stick.x + stick.dx * 42, stick.y + stick.dy * 42, 22, 0, TAU); g.fill(); g.globalAlpha = 1; }
   if (P.hurt > 0) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = P.hurt * .9; g.fillStyle = '#c00'; g.fillRect(0, 0, cv.width, cv.height); g.globalAlpha = 1; }
 }
 function drawPlayer() {
   shadow(P.x, P.y + 21, 14); g.strokeStyle = '#ffffff'; g.globalAlpha = .65; g.lineWidth = 2; g.beginPath(); g.ellipse(P.x, P.y + 21, 19, 8, 0, 0, TAU); g.stroke(); g.globalAlpha = P.inv > 0 && P.hurt <= 0 && Math.floor(G.t * 14) % 2 ? .6 : 1;
-  const S0 = HERO_SPR[save.hero]; if (S0.sheet) drawHero(S0, P.x, P.y - P.lift, heroPose(), P.hurt > .15); else drawSprite(S0, P.x, P.y - Math.abs(Math.sin(P.walk)) * 3, 1, P.side < 0, P.hurt > .15, Math.sin(P.walk) * .04); g.globalAlpha = 1;
+  const S0 = HERO_SPR[save.hero]; if (S0.sheet) drawHero(S0, P.x, P.y - P.lift, heroPose(), P.hurt > .15); else if (S0.img) drawSprite(S0, P.x, P.y - Math.abs(Math.sin(P.walk)) * 3, 1, P.side < 0, P.hurt > .15, Math.sin(P.walk) * .04); g.globalAlpha = 1;
 }
 /** Barra de vida: desenhada por cima do cenário, para nunca sumir atrás de um arbusto. */
 function drawLife() {
@@ -690,11 +690,11 @@ function showTitle() { askHero = null; showMenu(); $('menu').hidden = true; $('t
 /** As opções são um bloco só, que muda de lugar entre a tela Configurar e a pausa. */
 function placeOptions(next) { next.before($('opts')); syncVolume(); }
 function showConfig() { $('title').hidden = true; $('config').hidden = false; placeOptions($('config').querySelector('h2:nth-of-type(2)')); $('config').scrollTop = 0; }
-function play(run) { wakeAudio(); keepAwake(); $('menu').hidden = $('over').hidden = true; $('hud').hidden = false; for (const k in uiCache) delete uiCache[k]; slotsDirty = true; if (save.fx === 'auto') { quality = 1; slowness = 16; resize(); } newGame(run?.v ? run : null); }
+function play(run) { wakeAudio(); keepAwake(); $('menu').hidden = $('over').hidden = true; $('hud').hidden = false; for (const k in uiCache) delete uiCache[k]; slotsDirty = true; if (save.fx === 'auto') { fxTop = 1; drops0 = 0; setFx(1); } newGame(run?.v ? run : null); }
 const muteLabel = () => $('btnMute').innerHTML = save.mute ? ico('mudo') + ' Som desligado' : ico('som') + ' Som ligado';
 const toggleMute = () => { save.mute = !save.mute; store(); muteLabel(); applyVolume(); };
 const FX = { auto: 'Automáticos', alto: 'Altos', baixo: 'Leves' };
-function applyFx() { quality = save.fx === 'baixo' ? .4 : 1; $('btnFx').innerHTML = ico('fumaca') + ' Efeitos visuais: ' + FX[save.fx]; resize(); }
+function applyFx() { fxTop = 1; quality = save.fx === 'baixo' ? .4 : 1; $('btnFx').innerHTML = ico('fumaca') + ' Efeitos visuais: ' + FX[save.fx]; resize(); }
 const GLOW = { suave: ['Suave', .68], medio: ['Médio', .84], forte: ['Forte', 1] };
 const glowLabel = () => $('btnGlow').innerHTML = ico('e_luz') + ' Brilho dos poderes: ' + (GLOW[save.glow] || GLOW.suave)[0];
 $('btnGlow').onclick = () => { const k = Object.keys(GLOW); save.glow = k[(k.indexOf(save.glow || 'suave') + 1) % 3]; store(); glowLabel(); };
@@ -727,9 +727,17 @@ function frame(t) {
   requestAnimationFrame(frame); // antes de tudo: um erro não congela o jogo
   try { step(t); } catch (e) { console.error(e); g = cv.getContext('2d'); resize(); } // resize zera o estado do desenho
 }
+/** Efeitos automáticos: baixa um degrau em menos de um segundo de lentidão e volta aos poucos quando sobra folga. */
+let fxTop = 1, smooth = 0, drops0 = 0; // depois de três quedas, para de tentar voltar
+function tuneFx(gap) {
+  const low = TOUCH ? .2 : .4; slowness += (Math.min(gap, 90) - slowness) * .05; smooth = slowness < 18.5 ? smooth + gap : 0;
+  if (slowness > (TOUCH ? 20.5 : 23) && quality > low) { const q = Math.max(low, +(quality - .2).toFixed(1)); fxTop = ++drops0 < 4 ? q + .2 : q; setFx(q); }
+  else if (smooth > 15000 && quality < fxTop) setFx(+(quality + .2).toFixed(1));
+}
+function setFx(q) { quality = q; slowness = 17; smooth = 0; resize(); }
 function step(t) {
   const gap = t - last, real = Math.min(.034, gap / 1000 || 0), dt = G.slow > 0 ? real * .35 : real; last = t; if (G.slow > 0) G.slow -= real;
-  if (save.fx === 'auto' && G.mode === 'play' && gap < 250) { slowness += (gap - slowness) * .03; if (slowness > (TOUCH ? 21 : 24) && quality > .4) { quality = Math.max(.4, quality - .2); slowness = 16; resize(); } }
+  if (save.fx === 'auto' && G.mode === 'play' && gap < 250) tuneFx(gap);
   if (G.mode === 'play') update(dt);
   if (G.mode === 'play') { updateNight(dt); updateWeather(dt); }
   tickRun(real); tickConq(real); updateMusic(real); updateRainSound();

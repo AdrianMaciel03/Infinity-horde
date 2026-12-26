@@ -3,6 +3,7 @@
    Nada aqui altera dano, vida ou dificuldade. Os limites acompanham `quality` (game.js). */
 let smokes = [], sparks = [], bits = [], bodies = [], decals = [], ghosts = [];
 const GRAVITY = 640;
+const VFX = TOUCH ? .6 : 1; // no celular cabem menos fumaça, faíscas e marcas ao mesmo tempo
 const SMOKE_C = { fogo: '#5a4a44', gelo: '#d5f1ff', veneno: '#86c24a', sombra: '#5b3a86', sangue: '#8e2b3c', vento: '#dcf7ee', luz: '#fff0c4', raio: '#8d93b8' };
 const SCORCH_C = { fogo: '#1c1310', gelo: '#e2f7ff', veneno: '#4c8a20', sombra: '#26103c', sangue: '#6e1420', vento: null, luz: null, raio: '#20202c' };
 const GORE = { goblin: '#7a1f25', orc: '#7a1f25', demon: '#3a1016', bat: '#6b1c3e', mage: '#5b2a86', spider: '#8fae2a', frostSpider: '#7fd0ea', skeleton: '#e6e0cd', golem: '#7b7785', escudeiro: '#7a1f25', bomba: '#7a1f25', xama: '#3f6b4a', fera: '#5a1624', boss: '#7a1f25' };
@@ -23,27 +24,27 @@ function blot(color) {
 /* ===== Criação ===== */
 function smoke(x, y, o = {}) {
   for (let i = 0; i < (o.n || 1); i++) {
-    if (smokes.length > 70 * quality) return;
+    if (smokes.length > 70 * quality * VFX) return;
     const a = rand(TAU), v = rand(o.v ?? 30), m = rand(.7, 1.2) * (o.t || 1);
     smokes.push({ x: x + Math.cos(a) * rand(o.off || 0), y: y + Math.sin(a) * rand(o.off || 0), vx: Math.cos(a) * v, vy: Math.sin(a) * v * .7 - (o.up ?? 22), r: rand(.7, 1.2) * (o.r || 16), g: o.g || 26, a: (o.a || .75) * .7, t: m, m, w: rand(TAU), vw: rand(-.7, .7), v: Math.floor(rand(4)), c: o.c || '#77706a' });
   }
 }
 function spark(x, y, c, o = {}) {
   for (let i = 0; i < (o.n || 1); i++) {
-    if (sparks.length > 110 * quality) return;
+    if (sparks.length > 110 * quality * VFX) return;
     const a = o.dir === undefined ? rand(TAU) : o.dir + rand(-.5, .5), v = rand(.35, 1) * (o.v || 90), m = rand(.25, .7) * (o.t || 1);
     sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (o.up || 0), t: m, m, r: rand(3, 7) * (o.s || 1), c });
   }
 }
 function debris(x, y, c, n, v, hard) {
   for (let i = 0; i < n; i++) {
-    if (bits.length > 230 * quality) return;
+    if (bits.length > 230 * quality * VFX) return;
     const a = rand(TAU), s = rand(.3, 1) * v;
     bits.push({ x, y, z: rand(8, 24), vx: Math.cos(a) * s, vy: Math.sin(a) * s, vz: rand(90, 250), w: rand(TAU), vw: rand(-14, 14), s: rand(2.5, hard ? 8 : 5), c, t: rand(.8, 1.5) });
   }
 }
 function decal(x, y, r, c, a = .45, t = 7) {
-  if (!c) return; if (decals.length > 70 * quality) decals.shift();
+  if (!c) return; if (decals.length > 70 * quality * VFX) decals.shift();
   decals.push({ x, y, r, img: blot(c), a, t, w: rand(TAU) });
 }
 /** O corpo voa na direção do golpe, quica e desaparece. */
@@ -51,7 +52,7 @@ function throwBody(e) {
   const c = e.spr.gore || GORE[e.type] || '#7a1f25', hard = HARD[e.type] && !e.spr.gore, big = e.boss ? 3 : e.elite ? 1.6 : 1;
   debris(e.x, e.y, c, e.boss ? 40 : hard ? 6 : 4, 150 * big, hard);
   bloodDeath(e);
-  if (bodies.length > 55 * quality) bodies.shift();
+  if (bodies.length > 55 * quality * VFX) bodies.shift();
   const a = Math.atan2(e.y - P.y, e.x - P.x), v = e.boss ? 25 : rand(70, 150);
   bodies.push({ spr: e.spr, k: e.size, flip: e.left, r: e.r, x: e.x, y: e.y, z: 0, vx: Math.cos(a) * v + e.kx * .7, vy: Math.sin(a) * v + e.ky * .7, vz: e.boss ? 110 : rand(120, 230), w: 0, vw: (e.left ? 1 : -1) * rand(3, 8) / big, t: e.boss ? 1.8 : rand(.6, .95) });
   const b = bodies[bodies.length - 1]; if (b.spr.sheet) { b.vw = 0; b.t += .25; } b.m = b.t;
@@ -119,7 +120,7 @@ function drawBodies() {
   }
   for (const o of bits) if (onScreen(o)) drawBit(o);
   g.globalAlpha = 1;
-  for (const o of ghosts) { g.globalAlpha = o.t * 1.8; const s = HERO_SPR[save.hero]; if (s.sheet) drawHero(s, o.x, o.y, o.pose, true); else drawSprite(s, o.x, o.y, 1, o.side < 0, true); }
+  for (const o of ghosts) { g.globalAlpha = o.t * 1.8; const s = HERO_SPR[save.hero]; if (s.sheet) drawHero(s, o.x, o.y, o.pose, true); else if (s.img) drawSprite(s, o.x, o.y, 1, o.side < 0, true); }
   g.globalAlpha = 1;
 }
 function drawSmoke() {

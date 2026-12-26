@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#101833">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Infinite Horde</title>
+<link rel="icon" type="image/png" href="assets/icone.png">
+<link rel="apple-touch-icon" href="assets/icone.png">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#101833;overscroll-behavior:none;touch-action:none}
+iframe{position:fixed;left:0;top:0;border:0;display:block;transform-origin:0 0;background:#101833}
+#margens{position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+</style>
+</head>
+<body>
+<div id="margens"></div>
+<i id="load" hidden></i>
+<iframe id="jogo" src="index.html" title="Infinite Horde" allow="fullscreen; autoplay; screen-wake-lock"></iframe>
+<script>
+'use strict';
+/* No celular o jogo roda aqui dentro, sempre deitado: com o aparelho em pé, a tela inteira gira 90 graus.
+   Os toques chegam ao jogo já girados pelo próprio navegador. */
+const quadro = document.getElementById('jogo'), dentro = () => quadro.contentWindow;
+/** Margens do entalhe da câmera, na ordem cima, direita, baixo e esquerda do jogo. */
+function margens() {
+  const c = getComputedStyle(document.getElementById('margens')), m = [c.paddingTop, c.paddingRight, c.paddingBottom, c.paddingLeft];
+  return emPe() ? [m[1], m[2], m[3], m[0]] : m;
+}
+const emPe = () => innerHeight > innerWidth;
+function arrumar() {
+  const w = innerWidth, h = innerHeight, s = quadro.style;
+  if (emPe()) { s.width = h + 'px'; s.height = w + 'px'; s.transform = `translateX(${w}px) rotate(90deg)`; } else { s.width = w + 'px'; s.height = h + 'px'; s.transform = 'none'; }
+  scrollTo(0, 0); dentro().usarMargens?.();
+}
+for (const ev of ['resize', 'orientationchange']) addEventListener(ev, () => { arrumar(); setTimeout(arrumar, 250); });
+quadro.addEventListener('load', () => { arrumar(); dentro().focus(); }); arrumar();
+/* O aplicativo Android fala com esta página: os recados passam para o jogo. */
+const appBack = () => dentro().appBack?.() ?? false, appUpdate = () => dentro().appUpdate?.() ?? false;
+const pronto = setInterval(() => { const d = quadro.contentDocument; if (d?.body && d.readyState === 'complete' && d.getElementById('title') && !d.getElementById('load')) { clearInterval(pronto); document.getElementById('load').remove(); } }, 300);
+</script>
+</body>
+</html>

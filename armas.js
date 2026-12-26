@@ -119,7 +119,7 @@ function drawChain(w) {
   const at = (i, d) => { const q = d / R, m = Math.sin(q * Math.PI), b = a0 + i * TAU / n + .2 * m, o = Math.sin(d * .06 - G.t * 17 + i * 2) * 4.5 * m; return [P.x + Math.cos(b) * d - Math.sin(b) * o, P.y + Math.sin(b) * d + Math.cos(b) * o]; };
   g.save(); g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = false; g.strokeStyle = C; g.lineCap = 'round';
   const base = g.getTransform(), put = (s, x, y, a, k, al) => { const c = Math.cos(a) * k * WPX, q = Math.sin(a) * k * WPX; g.setTransform(base.a * c, base.d * q, -base.a * q, base.d * c, base.a * x + base.e, base.d * y + base.f); g.globalAlpha = al; g.drawImage(s, -s.width / 2, -s.height / 2); };
-  for (let i = 0; i < n; i++) { g.setTransform(base); g.translate(P.x, P.y); g.rotate(a0 + i * TAU / n - 1.12); g.globalAlpha = .6 / (1 + n * .1); g.drawImage(t, -Rt, -Rt, Rt * 2, Rt * 2); } // rastro do corte, na borda do alcance
+  for (let i = 0; i < n; i += n > 4 ? 2 : 1) { g.setTransform(base); g.translate(P.x, P.y); g.rotate(a0 + i * TAU / n - 1.12); g.globalAlpha = .6 / (1 + n * .1); g.drawImage(t, -Rt, -Rt, Rt * 2, Rt * 2); } // rastro do corte, na borda do alcance
   g.setTransform(base); g.lineWidth = v ? 15 : 10; g.globalAlpha = v ? .4 : .25; g.beginPath(); for (let i = 0; i < n; i++) { for (let d = 16; d < R - 14; d += 22) { const p = at(i, d); d === 16 ? g.moveTo(...p) : g.lineTo(...p); } g.lineTo(...at(i, R)); } g.stroke();
   const E = [WS['lado' + v], WS['elo' + v]], B = WS['carrasco' + v];
   for (let i = 0; i < n; i++) {
@@ -154,16 +154,25 @@ function drawFalcons(w) {
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.save(); g.translate(x, y); g.scale(left, 1); ws(id + f, 0, 0, clamp((y - py) * .06, -.4, .4), .92); g.restore(); g.globalCompositeOperation = 'lighter';
   }
 }
+/** Tela cheia: um efeito novo só é desenhado se ainda couber na área reservada aos poderes. O dano é o mesmo, e o que já apareceu termina normalmente. */
+let fxFull = 0;
+function fxRoom() {
+  const all = VW * VH, max = all * (TOUCH ? .9 : 1.7) * (.35 + quality * .65), area = f => f.k === 'bolt' ? 9e3 : f.k === 'snake' ? f.r * 40 : f.k === 'estocada' ? f.r * 60 : Math.min(3.4 * (f.r || 40) ** 2, all); let used = 0;
+  for (const f of fx) if (f.see && f.k !== 'mark') used += area(f) * Math.min(1, f.t / f.m * 1.4);
+  for (const f of fx) if (f.see === undefined) { const c = area(f); f.see = f.k === 'mark' || f.k === 'warn' || f.k === 'puff' || f.k === 'cura' || !used || used + c <= max; if (f.see) used += c; }
+  fxFull = Math.min(1.4, used / all);
+}
 /* Camada dos poderes: tudo o que brilha é somado à parte e entra na tela com transparência.
    Assim os brilhos não estouram em branco nem escondem os inimigos. Quanto mais armas e poderes, mais suave. */
 const layer = document.createElement('canvas'), lg = layer.getContext('2d'); let mainG = null;
 function fxBegin() {
-  if (layer.width !== cv.width || layer.height !== cv.height) { layer.width = cv.width; layer.height = cv.height; }
-  mainG = g; lg.setTransform(1, 0, 0, 1, 0, 0); lg.globalCompositeOperation = 'source-over'; lg.clearRect(0, 0, layer.width, layer.height); lg.setTransform(g.getTransform()); lg.globalAlpha = 1; lg.globalCompositeOperation = 'lighter'; g = lg;
+  const k = TOUCH ? .62 : 1, w = Math.ceil(cv.width * k), h = Math.ceil(cv.height * k); // no celular os brilhos são pintados em tamanho menor: pesam menos da metade
+  if (layer.width !== w || layer.height !== h) { layer.width = w; layer.height = h; }
+  mainG = g; lg.setTransform(1, 0, 0, 1, 0, 0); lg.globalCompositeOperation = 'source-over'; lg.clearRect(0, 0, layer.width, layer.height); const m = g.getTransform(); lg.setTransform(m.a * k, 0, 0, m.d * k, m.e * k, m.f * k); lg.globalAlpha = 1; lg.globalCompositeOperation = 'lighter'; g = lg;
 }
 function fxEnd() {
-  g = mainG; const [, base] = GLOW[save.glow] || GLOW.suave, load = P.weapons.length + P.powers.length, a = base === 1 ? 1 : base - Math.min(.22, Math.max(0, load - 3) * .014);
-  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = a; g.drawImage(layer, 0, 0); g.restore();
+  g = mainG; const [, base] = GLOW[save.glow] || GLOW.suave, load = P.weapons.length + P.powers.length, a = (base === 1 ? 1 : base - Math.min(.22, Math.max(0, load - 3) * .014)) * (1 - Math.min(.3, fxFull * .22)); // quanto mais cheia a tela, mais suave
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = a; g.drawImage(layer, 0, 0, cv.width, cv.height); g.restore();
 }
 function drawHeld(chain) { for (const w of P.weapons) if (w.id === 'corrente') { if (chain) drawChain(w); } else if (chain) continue; else if (w.id === 'laser') drawLaser(w); else if (w.id === 'falcao') drawFalcons(w); g.globalCompositeOperation = 'lighter'; }
 
@@ -208,4 +217,4 @@ function drawHammer(f, k) {
 /** Lâmina espectral na frente do corte da espada. */
 function drawBladeGhost(f, k) { const v = f.c === '#ffb35c' ? 'V' : '', a = f.a + .62 + (1 - k ** 3) * .95; g.globalAlpha = Math.min(1, k * 1.8) * .85; ws('lamina' + v, P.x + Math.cos(a) * f.r * .62, P.y + Math.sin(a) * f.r * .62, a, f.r / 150); g.globalAlpha = Math.min(1, k * 2); starburst(P.x + Math.cos(a) * f.r * .98, P.y + Math.sin(a) * f.r * .98, 20, a, f.c); }
 /** Rachadura que fica no chão por alguns segundos. */
-const crack = (x, y, r, t = 5) => { if (decals.length > 70 * quality) decals.shift(); decals.push({ x, y, r, img: TEX.crack, a: .8, t, w: rand(TAU) }); };
+const crack = (x, y, r, t = 5) => { if (decals.length > 70 * quality * VFX) decals.shift(); decals.push({ x, y, r, img: TEX.crack, a: .8, t, w: rand(TAU) }); };
