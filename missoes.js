@@ -75,7 +75,7 @@ function drawMissao() {
 }
 /** Seta para o que a missão pede, quando está fora da tela; "off" é a seta do evento. */
 function setaMissao(off) {
-  const m = G.mis; if (!m) return; let o = m.k === 'altar' ? m : m.k === 'cacada' ? m.e : null;
+  const m = G.mis; if (!m) return off; let o = m.k === 'altar' ? m : m.k === 'cacada' ? m.e : null;
   if (m.k === 'barris') { if (!(m.busca > G.t)) { m.busca = G.t + .5; m.b = barrisPerto(1100)[0]; } o = m.b; }
-  if (!o) return; const dx = o.x - cam.x, dy = o.y - 15 - cam.y; if (Math.abs(dx) > VW / 2 - 10 || Math.abs(dy) > VH / 2 - 20) edgeArrow(dx, dy, MIS[m.k].i, MIS[m.k].c, off);
+  if (!o) return off; const dx = o.x - cam.x, dy = o.y - 15 - cam.y; if (Math.abs(dx) > VW / 2 - 10 || Math.abs(dy) > VH / 2 - 20) return edgeArrow(dx, dy, MIS[m.k].i, MIS[m.k].c, off); return off;
 }

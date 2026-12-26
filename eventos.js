@@ -51,7 +51,7 @@ function updateEvents(dt) {
 }
 /** Guarda parado no posto até o herói chegar perto ou alguém do grupo apanhar. */
 function onPost(e) {
-  const ev = e.post; if (ev !== G.ev) { e.post = null; return false; }
+  const ev = e.post; if (ev !== G.ev && ev !== G.tes) { e.post = null; return false; }
   if (!ev.wake && (e.hp < e.max || Math.hypot(P.x - ev.x, P.y - ev.y) < 230)) ev.wake = true;
   return !ev.wake;
 }

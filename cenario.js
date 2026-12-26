@@ -105,7 +105,7 @@ function chunkAt(T, cx, cy) {
   if (chunks.size > 260) chunks.clear();
   const S = SCENE[T.name], x0 = cx * CHUNK, y0 = cy * CHUNK, tufts = [], props = [], soft = !T.city && (S.patch === 'terra' || S.patch === 'agua'); let s = Math.floor(cellHash(cx + .5 + THEMES.indexOf(T) * 13, cy + .25) * 2147483000) + 1; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
   const pt = patchAt(T, Math.floor(cx / 2), Math.floor(cy / 2)), inPatch = (x, y, k) => pt && Math.hypot((x - pt.x) / pt.r, (y - pt.y) / (pt.r * .667)) < k, edge = (x, y) => patchEdge(105 + (x - pt.x) / pt.r * (pt.f ? -105 : 105), 70 + (y - pt.y) / (pt.r * .667) * 70);
-  const livre = (x, y) => { if (!T.city) return !inPatch(x, y, 1); if (onRoad(x, y, 88)) return false; for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) { const o = buildingAt(slotOf(x) + a, slotOf(y) + b); if (o && Math.hypot(o.x - x, o.y - y) < 108) return false; } return true; };
+  const livre = (x, y) => { if (!T.city) return !inPatch(x, y, 1) && Math.hypot(x - x0 - 160, y - y0 - 160) > 60; if (onRoad(x, y, 88)) return false; for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) { const o = buildingAt(slotOf(x) + a, slotOf(y) + b); if (o && Math.hypot(o.x - x, o.y - y) < 108) return false; } return true; };
   const total = Object.values(S.props).reduce((a, b) => a + b, 0);
   for (let i = 0; i < 4; i++) {
     const roll = rnd(), x = x0 + (i % 2) * 160 + 24 + rnd() * 112, y = y0 + (i >> 1) * 160 + 24 + rnd() * 112; let w = rnd() * total, id;
@@ -196,6 +196,7 @@ function solidsAround(x, y, mx, my) {
     for (const p of chunkAt(T, cx, cy).props) { const s = p.id in SOLID ? SOLID[p.id] : [p.prop[6] * .95, p.prop[6] * .5]; if (s) out.push([p.x, p.y, s[0], s[1]]); }
   if (!G.final && T.city && ART.city) for (let ix = slotOf(x - mx); ix <= slotOf(x + mx); ix++) for (let iy = slotOf(y - my); iy <= slotOf(y + my); iy++) { const b = buildingAt(ix, iy); if (b) { const [, , w, h, ax, ay] = b.bld; out.push([b.x, b.y, Math.max(ax, w - ax) * B_PX * .95, (h - ay) * B_PX * .95]); } }
   if (ev?.x !== undefined) out.push([ev.x, ev.y, ...(ev.k === 'bau' ? [27, 10] : [58, 14])]);
+  if (G.tes) out.push([G.tes.x, G.tes.y, 27, 10]);
   return out;
 }
 /** Os da tela. A lista só é refeita quando a câmera anda 80 pixels ou o mapa muda. */

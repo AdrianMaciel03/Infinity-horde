@@ -95,7 +95,7 @@ function nextRound() {
   const newMap = G.round > 1 && G.round % 5 === 1;
   G.theme = THEMES[mapIndex(G.round) % THEMES.length];
   if (newMap) { G.fade = .7; G.night = nightGoal(G.round); P.inv = Math.max(P.inv, 1.1); decals = []; stains = []; foeShots = []; }
-  eventRound(newMap); roundMissao(newMap); if (G.isBoss) spawnBoss();
+  eventRound(newMap); roundMissao(newMap); roundTesouro(newMap); if (G.isBoss) spawnBoss();
   banner('Round ' + G.round, G.duel ? 'Duelo: ' + G.boss.base : G.final ? G.boss.base : G.isBoss ? G.boss.name + ' chegou!' : G.round === FINAL_ROUND - 1 ? 'O fim está próximo...' : duelFor(G.round + 1) || isFinal(G.round + 1) ? 'Um duelo se aproxima...' : G.round % 5 === 1 ? G.theme.name + (isNight(G.round) ? ' · Noite' : ' · Dia') : 'A horda ficou mais forte');
   snd(G.isBoss ? 'bossin' : 'round', 220, 660, .5, 'triangle', .08); if (G.isBoss) timers.push({ t: .7, fn: () => roar() });
 }
@@ -487,7 +487,7 @@ function update(dt, mv = moveInput()) {
   let over = fx.length - 90 * quality | 0; if (over > 0) fx = fx.filter(f => f.k === 'warn' || f.k === 'mark' || over-- <= 0); // avisos de ataque nunca somem
   if (G.rest > 0) { if ((G.rest -= dt) <= 0) nextRound(); }
   else if (G.rk >= G.quota) { G.rest = 1.6; G.rerolls++; G.pend.push('power'); gainCoins(2 + G.round); P.hp = Math.min(P.maxHp, P.hp + P.maxHp * .15); }
-  updateEvents(dt); updateMissao(dt); dicaBarril(); if (G.pend.length && G.mode === 'play') openCards();
+  updateEvents(dt); updateMissao(dt); updateTesouro(dt); dicaBarril(); if (G.pend.length && G.mode === 'play') openCards();
 }
 function moveEnemies(dt) {
   const far = Math.hypot(VW, VH) / 2 + 320, f = .9 ** (dt * 60);
@@ -509,7 +509,7 @@ function moveEnemies(dt) {
     e.x += (dx * sp + e.kx) * dt; e.y += (dy * sp + e.ky) * dt; e.kx *= f; e.ky *= f;
     const mates = grid.get(e.cell);
     if (mates && !e.boss) for (let i = 0, n = Math.min(mates.length, 7); i < n; i++) { const o = mates[i]; if (o === e) continue; const ox = e.x - o.x, oy = e.y - o.y, q = ox * ox + oy * oy, m = (e.r + o.r) * .8; if (q < m * m && q > .01) { const s = Math.sqrt(q), u = (m - s) / s * .12; e.x += ox * u; e.y += oy * u; if (!o.boss && !o.elite && e.kx * e.kx + e.ky * e.ky > 14400) { o.kx += e.kx * dt * 5; o.ky += e.ky * dt * 5; } } }
-    if (!e.boss && e.type !== 'bat') avoidSolids(e, e.r * .8, e.r * 1.35, dt);
+    if (!e.boss && e.type !== 'bat') avoidSolids(e, Math.min(e.r * .8, 13), e.r * 1.35, dt); // até 13: os grandes também passam pela abertura das ruínas
     if (d < e.r + 34 && e.atkT < -.3) { e.atkT = .55; if (!e.boss) snd('golpe'); }
     if (!e.leap && bodyTouch(e)) { hurt(e.dmg, e, touchBlow(e)); if (G.mode !== 'play') return; }
     else if (d > far && !e.boss && !(e.post && !e.post.wake)) [e.x, e.y] = spawnPos(Math.atan2(P.fy, P.fx) + rand(-1.2, 1.2));
@@ -591,11 +591,11 @@ function render() {
   drawGround(); if (!P) return; drawFauna(); drawDecals(); drawHeldShadows(); drawSplashes(); drawLamps();
   fxRoom(); const seen = (o, m = 60) => Math.abs(o.x - cam.x) < VW / 2 + m && Math.abs(o.y - cam.y) < VH / 2 + m;
   for (const z of zones) if (seen(z, z.r)) drawZone(z);
-  drawMissao(); drawSpec('chao'); drawWebs();
+  drawMissao(); drawTesouro(); drawSpec('chao'); drawWebs();
   for (const o of gems) if (seen(o)) drawGem(o);
   for (const f of fx) if (f.k === 'mark' || f.k === 'warn') drawFx(f);
   drawBodies();
-  const list = enemies.filter(e => seen(e, e.boss ? 220 : 90)); list.push(P, ...cityList(), ...propsNow, ...turrets, ...allies); if (G.ev?.x !== undefined && seen(G.ev, 90)) list.push(G.ev); list.sort((a, b) => depth(a) - depth(b));
+  const list = enemies.filter(e => seen(e, e.boss ? 220 : 90)); list.push(P, ...cityList(), ...propsNow, ...turrets, ...allies); if (G.ev?.x !== undefined && seen(G.ev, 90)) list.push(G.ev); if (G.tes && seen(G.tes, 90)) list.push(G.tes); list.sort((a, b) => depth(a) - depth(b));
   for (const e of list) {
     if (e === P) { drawPlayer(); continue; } if (e.bld) { drawBuilding(e); continue; } if (e.prop) { drawProp(e); continue; } if (e.tur) { drawTurret(e); continue; } if (e.ally) { drawAlly(e); continue; } if (e.evento) { drawEvento(e); continue; }
     if (e.spr.beast) { if (e.boss.arena) continue; drawBeast(e); if (e.slow > 0 || e.dotT > 0) drawStatus(e); continue; }
@@ -616,7 +616,7 @@ function render() {
   g.save(); drawFade(); g.restore();
   g.textAlign = 'center'; g.lineJoin = 'round'; g.strokeStyle = INK; g.lineWidth = 3.5;
   for (const t of texts.slice(TOUCH ? -14 : -40)) { g.globalAlpha = Math.min(1, t.t * 3); g.font = `900 ${t.z}px "Trebuchet MS",sans-serif`; g.strokeText(t.s, t.x, t.y); g.fillStyle = t.c; g.fillText(t.s, t.x, t.y); }
-  g.globalAlpha = 1; setaMissao(drawEventHint());
+  g.globalAlpha = 1; setaTesouro(setaMissao(drawEventHint()));
   if (stick.on) { g.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); g.globalAlpha = .35; g.fillStyle = '#fff'; g.beginPath(); g.arc(stick.x, stick.y, 52, 0, TAU); g.fill(); g.globalAlpha = .8; g.beginPath(); g.arc(stick.x + stick.dx * 42, stick.y + stick.dy * 42, 22, 0, TAU); g.fill(); g.globalAlpha = 1; }
   if (P.hurt > 0) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = P.hurt * .9; g.fillStyle = '#c00'; g.fillRect(0, 0, cv.width, cv.height); g.globalAlpha = 1; }
 }

@@ -13,7 +13,7 @@ function saveRun() {
   const b = G.boss, g = plain(G); delete g.mode;
   const run = {
     v: RUN_V, hero: save.hero, g, dmg: G.dmg, found: G.found, bag: G.bag, pend: G.pend, p: plain(P), cb: P.cb, stats: P.stats, weapons: P.weapons.map(plain), powers: P.powers.map(plain),
-    foes: enemies.filter(e => !e.boss && e.hp > 0).map(e => [e.type, tidy(e.x), tidy(e.y), e.elite ? 1 : 0, tidy(e.hp / e.max * 1000)]),
+    foes: enemies.filter(e => !e.boss && e.hp > 0 && !(e.post?.ruina && !e.post.wake)).map(e => [e.type, tidy(e.x), tidy(e.y), e.elite ? 1 : 0, tidy(e.hp / e.max * 1000)]),
     items: gems.filter(o => !o.got).map(o => [o.k, tidy(o.x), tidy(o.y), o.v]),
     boss: b && b.hp > 0 ? { x: b.x, y: b.y, hp: b.hp / b.max, phase: b.phase, spd: b.spd, name: b.name } : null, arena: b && b.boss.arena ? G.arena : null,
   };
