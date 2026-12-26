@@ -189,7 +189,7 @@ function hit(e, base, o = {}) {
   e.hit = .09;
   const kb = (o.kb || 0) * (e.boss ? .06 : e.elite ? .3 : 1);
   if (kb) { const a = Math.atan2(e.y - (o.y ?? P.y), e.x - (o.x ?? P.x)); e.kx += Math.cos(a) * kb; e.ky += Math.sin(a) * kb; }
-  bloodHit(e, o.x ?? P.x, o.y ?? P.y, crit); weaponHit(e, o, crit);
+  bateBarril(e.x, e.y + e.r, 26); bloodHit(e, o.x ?? P.x, o.y ?? P.y, crit); weaponHit(e, o, crit);
   damage(e, d, o.src, crit);
   if (crit && !o.noTrigger) trigger('crit');
 }
@@ -258,7 +258,7 @@ function boom(x, y, r, dmg, o = {}) {
   fx.push({ k: 'boom', x, y, r, t: .55, m: .55, c: o.c || '#ff9d2e', el: o.el });
   if (o.el === 'gelo') pushHit({ k: 'gelo', x, y, r, a: rand(TAU), t: .4 }); if (o.src === 'meteoro') crack(x, y, r * .85, 4);
   explosionVfx(x, y, r, o.el, o.c || '#ff9d2e'); snd('boom', 130, 35, .22, 'sawtooth', .045, .08);
-  for (const e of near(x, y, r)) hit(e, dmg, { kb: 150, ...o, x, y });
+  bateBarril(x, y, r); for (const e of near(x, y, r)) hit(e, dmg, { kb: 150, ...o, x, y });
 }
 function bolt(x1, y1, x2, y2, c) { fx.push({ k: 'bolt', x: x1, y: y1, x2, y2, c, t: .17, m: .17, seed: rand(99) }); }
 function skyStrike(e, dmg, o) { bolt(e.x + rand(-40, 40), e.y - 330, e.x, e.y, o.c); boom(e.x, e.y, 42 * P.area, dmg, o); }
@@ -466,7 +466,7 @@ function update(dt, mv = moveInput()) {
   G.t += dt;
   if (mv[0] || mv[1]) { const m = Math.hypot(...mv); P.fx = mv[0] / m; P.fy = mv[1] / m; P.walk += dt * 11; }
   const ease = 1 - Math.exp(-20 * dt); const pace = (P.spd + (P.sp && save.hero === 'barbaro' ? 45 : 0)) * (P.web > 0 ? .5 : 1); /* Fúria de Sangue: +45 */ P.vx += (mv[0] * pace - P.vx) * ease; P.vy += (mv[1] * pace - P.vy) * ease;
-  if (P.dash > 0) { P.dash -= dt; P.x += P.fx * 860 * dt; P.y += P.fy * 860 * dt; }
+  if (P.dash > 0) { P.dash -= dt; P.x += P.fx * 860 * dt; P.y += P.fy * 860 * dt; bateBarril(P.x, P.y + 21, 24); }
   else { P.x += P.vx * dt; P.y += P.vy * dt; }
   avoidSolids(P, 11, 21, dt); P.atkT -= dt;
   const follow = 1 - Math.exp(-9 * dt); cam.x += (P.x + P.vx * .16 - cam.x) * follow; cam.y += (P.y + P.vy * .16 - cam.y) * follow;
@@ -487,7 +487,7 @@ function update(dt, mv = moveInput()) {
   let over = fx.length - 90 * quality | 0; if (over > 0) fx = fx.filter(f => f.k === 'warn' || f.k === 'mark' || over-- <= 0); // avisos de ataque nunca somem
   if (G.rest > 0) { if ((G.rest -= dt) <= 0) nextRound(); }
   else if (G.rk >= G.quota) { G.rest = 1.6; G.rerolls++; G.pend.push('power'); gainCoins(2 + G.round); P.hp = Math.min(P.maxHp, P.hp + P.maxHp * .15); }
-  updateEvents(dt); if (G.pend.length && G.mode === 'play') openCards();
+  updateEvents(dt); dicaBarril(); if (G.pend.length && G.mode === 'play') openCards();
 }
 function moveEnemies(dt) {
   const far = Math.hypot(VW, VH) / 2 + 320, f = .9 ** (dt * 60);
@@ -504,6 +504,7 @@ function moveEnemies(dt) {
     if (e.boss && e.charge > 0) { dx = e.cx; dy = e.cy; }
     if (e.post && onPost(e)) sp = 0;
     if (e.root > 0) { e.root -= dt; sp = 0; e.kx = e.ky = 0; }
+    if (sp > 0 && !e.boss && e.type !== 'bat') { const v = rota(e); if (v) [dx, dy] = v; } // contorna obstáculos
     if (e.spr.beast) turnBeast(e, dt, dx, dy, sp); else turnFoe(e, dt, dx, dy, d, sp);
     e.x += (dx * sp + e.kx) * dt; e.y += (dy * sp + e.ky) * dt; e.kx *= f; e.ky *= f;
     const mates = grid.get(e.cell);
@@ -667,7 +668,7 @@ function gameOver() {
   if (G.mode === 'over') return; G.mode = 'over'; dropRun(); stopCount(); stick.on = false; $('pause').hidden = true;
   for (const o of gems) if (o.k === 'chest') { o.got = true; openChest(o.v); } gems = gems.filter(o => !o.got); // baú que ficou no chão não se perde
   const rec = G.round > G.best0; settle(); st.runs++; checkConq(); const feats = lateConq(); store();
-  const name = id => id === 'evento' ? ico('meteoro', '#ff7a3a') + ' Chuva de meteoros' : id === 'especial' ? ico('sp_' + save.hero, spec().c) + ' ' + spec().n : WEAPONS[id] ? WEAPONS[id].i + ' ' + weaponName(P.weapons.find(w => w.id === id) || { id, lv: 1 }) : (p => p ? ELEM[p.el].i + ' ' + p.name : 'Outros')(P.powers.find(p => p.id === id));
+  const name = id => id === 'barril' ? ELEM.fogo.i + ' Barris explosivos' : id === 'evento' ? ico('meteoro', '#ff7a3a') + ' Chuva de meteoros' : id === 'especial' ? ico('sp_' + save.hero, spec().c) + ' ' + spec().n : WEAPONS[id] ? WEAPONS[id].i + ' ' + weaponName(P.weapons.find(w => w.id === id) || { id, lv: 1 }) : (p => p ? ELEM[p.el].i + ' ' + p.name : 'Outros')(P.powers.find(p => p.id === id));
   const top = Object.entries(G.dmg).sort((a, b) => b[1] - a[1]).slice(0, 8), mx = top[0]?.[1] || 1;
   $('result').innerHTML = defeatHtml() + `<b style="font-size:20px">Round ${G.round}${rec ? ' · Novo recorde!' : ''}</b><br>${ico('caveira')} ${fmt(G.kills)} abates · ${ico('tempo')} ${clock(G.t)} · nível ${P.lvl} · ${ico('moeda', '#ffd347')} +${fmt(G.coins)}${feats}${G.found.length ? '<br><br><b>Equipamentos encontrados</b><br>' + G.found.map(i => `${gearIcon(i)} <span style="color:${RAR[i.r].c}">${i.n}</span> · ${RAR[i.r].n}`).join('<br>') : ''}<br><br><b>Dano causado</b>` + top.map(([id, d]) => `<div class="row"><span>${name(id)}</span><span>${fmt(d)}</span><div class="dbar"><i style="width:${d / mx * 100}%"></i></div></div>`).join('');
   $('over').querySelector('h2').textContent = G.won && P.hp > 0 ? 'Vitória!' : 'Fim da partida'; $('over').hidden = false; snd('over', 400, 50, 1, 'sawtooth', .08);

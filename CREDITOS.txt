@@ -28,3 +28,4 @@ Rugidos, fogo, trovao, veneno e magias - todos CC0, do OpenGameArt:
   Rain + Long Thunder, de WuxiaScrub - https://opengameart.org/content/rain-long-thunder
   Fireball, de Julien Matthey (freesound 105016) - https://opengameart.org/content/fireball-1
   Fire Crackling - https://opengameart.org/content/fire-crackling
+Mapa: FastNoise Lite 1.1.1, de Jordan Peck e colaboradores (licenca MIT, texto em fastnoise.js) - https://github.com/Auburn/FastNoiseLite

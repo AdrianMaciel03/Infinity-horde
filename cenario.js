@@ -100,19 +100,22 @@ function patchAt(T, bx, by) { // no máximo uma mancha a cada 640
   return !T.city && Math.hypot(x, y) < 150 ? null : { x, y, r: T.city ? 104 : 120 + cellHash(bx + 4, by) * 90, f: cellHash(by, bx + 9) < .5 };
 }
 function chunkAt(T, cx, cy) {
+  preparaMapa();
   const key = T.name + cx + ',' + cy; let c = chunks.get(key); if (c) return c;
   if (chunks.size > 260) chunks.clear();
   const S = SCENE[T.name], x0 = cx * CHUNK, y0 = cy * CHUNK, tufts = [], props = [], soft = !T.city && (S.patch === 'terra' || S.patch === 'agua'); let s = Math.floor(cellHash(cx + .5 + THEMES.indexOf(T) * 13, cy + .25) * 2147483000) + 1; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
   const pt = patchAt(T, Math.floor(cx / 2), Math.floor(cy / 2)), inPatch = (x, y, k) => pt && Math.hypot((x - pt.x) / pt.r, (y - pt.y) / (pt.r * .667)) < k, edge = (x, y) => patchEdge(105 + (x - pt.x) / pt.r * (pt.f ? -105 : 105), 70 + (y - pt.y) / (pt.r * .667) * 70);
+  const livre = (x, y) => { if (!T.city) return !inPatch(x, y, 1); if (onRoad(x, y, 88)) return false; for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) { const o = buildingAt(slotOf(x) + a, slotOf(y) + b); if (o && Math.hypot(o.x - x, o.y - y) < 108) return false; } return true; };
   const total = Object.values(S.props).reduce((a, b) => a + b, 0);
   for (let i = 0; i < 4; i++) {
     const roll = rnd(), x = x0 + (i % 2) * 160 + 24 + rnd() * 112, y = y0 + (i >> 1) * 160 + 24 + rnd() * 112; let w = rnd() * total, id;
     for (const k in S.props) { id = k; if ((w -= S.props[k]) <= 0) break; }
-    if (roll > S.dens || Math.hypot(x, y) < 140 || !T.city && inPatch(x, y, .85)) continue;
+    if (roll > S.dens * mata(x, y) || Math.hypot(x, y) < 140 || !T.city && inPatch(x, y, .85)) continue;
     if (T.city) { if (onRoad(x, y, 88)) continue; let hitB = false; for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) { const o = buildingAt(slotOf(x) + a, slotOf(y) + b); if (o && Math.hypot(o.x - x, o.y - y) < 108) hitB = true; } if (hitB) continue; }
     props.push({ prop: PROP[id], id, x, y, flip: rnd() < .5 });
   }
   if (T.city && cy % 2 === 0 && rnd() < .3) { const id = rnd() < .6 ? 'carro' : 'taxi', side = rnd() < .5; props.push({ prop: PROP[id], id, x: x0 + 125 + rnd() * 75, y: y0 + (side ? -20 : 42), flip: side }); }
+  const muro = ruinaAt(T, cx, cy, pt); if (muro) props.splice(0, props.length, ...muro);
   const n = S.grass * (T.city && inPatch(x0 + 160, y0 + 160, 3) ? 3 : 1);
   for (let i = 0; i < n; i++) { // nasce em moitas: mais denso onde o ruído é alto
     const x = x0 + rnd() * CHUNK, y = y0 + rnd() * CHUNK, m = vnoise(x / 95 + 500, y / 95 + 500), r = rnd(), v = rnd();
@@ -122,7 +125,7 @@ function chunkAt(T, cx, cy) {
   if (soft && pt) for (let i = 0; i < 700; i++) { // grama cobrindo a borda da mancha
     const x = x0 + rnd() * CHUNK, y = y0 + rnd() * CHUNK, v = rnd(); if (!inPatch(x, y, 1.3)) continue; const e = edge(x, y - 6); if (e > .79 && e < .9) tufts.push({ x, y, v: v < .06 ? 4 + Math.floor(rnd() * S.flor.length) : Math.floor(rnd() * 3), w: x * .011 + y * .005 });
   }
-  tufts.sort((a, b) => a.y - b.y); c = { tufts, props, pt: cx % 2 === 0 && cy % 2 === 0 ? pt : null }; chunks.set(key, c); return c;
+  tufts.sort((a, b) => a.y - b.y); c = { tufts, props: semeiaBarris(T, cx, cy, props, livre), pt: cx % 2 === 0 && cy % 2 === 0 ? pt : null }; chunks.set(key, c); return c;
 }
 
 /* ===== Desenho ===== */
@@ -219,7 +222,7 @@ function drawProp(o) {
   g.save(); g.imageSmoothingEnabled = false; if (P && H2 > 60 && (hid(P) || near(o.x, o.y - H2 * .5, W2 * .4).length)) g.globalAlpha = .5; // nunca esconde o herói nem os inimigos
   g.translate(o.x, o.y); const sway = LEAFY[o.id]; if (sway && !calm) g.transform(1, 0, Math.sin((G.t || performance.now() / 1000) * 1.3 + o.x * .01) * .018 * sway, 1, 0, 0); if (o.flip) g.scale(-1, 1);
   if (P && BUSH[o.id] && Math.hypot(P.vx, P.vy) > 40 && Math.hypot(P.x - o.x, (P.y + 21 - o.y) * 1.7) < sh + 18) { g.rotate(Math.sin(G.t * 24) * .035); if (Math.random() < .08 * quality) parts.push({ x: o.x + rand(-18, 18), y: o.y - 14, vx: rand(-50, 50), vy: rand(-60, -10), t: rand(.3, .6), c: pick(SCENE[G.theme.name].blades), z: 3 }); } // balança ao encostar
-  if (ART.props) g.drawImage(ART.props, sx, sy, w, h, -ax * P_PX, -ay * P_PX, W2, H2); g.restore();
+  const folha = o.id === 'barril' ? barrilTex() : ART.props; if (folha) g.drawImage(folha, sx, sy, w, h, -ax * P_PX, -ay * P_PX, W2, H2); g.restore();
   if (gl) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .2 + .07 * Math.sin((G.t || 0) * 2 + o.x); lit(gl, o.x, o.y - H2 * .4, H2 * .75); g.restore(); }
 }
 /** Borboletas de dia na campina. */
