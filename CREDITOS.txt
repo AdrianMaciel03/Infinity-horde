@@ -1,0 +1,22 @@
+INFINITE HORDE - CREDITOS
+
+Personagens (soldado, orc, flecha): Tiny RPG Character Asset Pack v1.03b (Free Soldier & Orc)
+  Recoloridos para virar arqueira, orc e demonio. Autor: Zerie (https://zerie.itch.io) - uso em jogos permitido.
+Animacoes e bonecos 3D (zumbis, maga, mago): Universal Animation Library 2, de Quaternius - CC0
+  https://quaternius.com - convertidos em pixel art.
+Predios: City Kit Commercial 2.1, de Kenney - CC0
+  https://kenney.nl - convertidos em pixel art e recoloridos.
+Icones: https://game-icons.net - CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+  Icons made by Lorc, Delapouite, Carl Olsen, Zeromancer, Skoll, Sbed, Guard13007. Cores alteradas.
+
+Efeitos sonoros: RPG Audio e Interface Sounds, de Kenney - CC0
+  10 Free RPG Battle SFX, de Leohpaz (https://leohpaz.itch.io) - uso em projetos pessoais e comerciais permitido.
+Musicas dos chefes e do round 6 em diante: Boss Battle Music Pack Vol. 2, de alkakrab
+  https://alkakrab.itch.io/fantasy-boss-battle-music-pack-vol-2 - uso comercial permitido.
+Musica dos rounds 1 a 4: 8 Bit Battle Loop, de Wolfgang_ - https://opengameart.org/content/8-bit-battle-loop - CC0
+Rugidos, fogo, trovao, veneno e magias - todos CC0, do OpenGameArt:
+  80 CC0 creature SFX, 80 CC0 creature SFX #2, 80 CC0 RPG SFX e 40 CC0 water / splash / slime SFX, de rubberduck
+  Monster Sound Effects Pack - https://opengameart.org/content/monster-sound-effects-pack
+  Rain + Long Thunder, de WuxiaScrub - https://opengameart.org/content/rain-long-thunder
+  Fireball, de Julien Matthey (freesound 105016) - https://opengameart.org/content/fireball-1
+  Fire Crackling - https://opengameart.org/content/fire-crackling

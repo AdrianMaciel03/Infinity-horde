@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#101833">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Infinite Horde</title>
+<meta name="claude:search" content="Infinite Horde é um jogo de sobrevivência em rounds, no estilo survivors-like: ande pelo mapa, o herói ataca sozinho, junte experiência, escolha armas e poderes e vença chefes. Visual em pixel art, com vários heróis e conquistas. Funciona no celular, pelo toque, e no computador, pelo teclado.">
+<link rel="icon" type="image/png" href="assets/icone.png">
+<link rel="apple-touch-icon" href="assets/icone.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="hud" hidden>
+  <div id="xpbar"><i id="xpfill"></i><b id="lvl">1</b></div>
+  <div id="top">
+    <div id="roundbox"><strong id="round">Round 1</strong><span id="quota"></span><div id="qbar"><i id="qfill"></i></div></div>
+    <div id="stats"><span data-ico="caveira"> <b id="kills">0</b></span><span data-ico="moeda" data-cor="#ffd347"> <b id="coins">0</b></span><span data-ico="tempo"> <b id="time">0:00</b></span></div>
+  </div>
+  <div id="bossbar" hidden><span id="bossname"></span><div><i id="bossfill"></i></div></div>
+  <div id="slots"></div>
+  <button id="btnPause" data-snd="1" aria-label="Pausar" data-ico="pausa"></button>
+  <button id="btnSp"><span></span><i id="spfill"></i><b id="spn"></b></button>
+  <button id="btnDash" aria-label="Esquivar" data-ico="esquiva"><i id="dashfill"></i></button>
+</div>
+<div id="banner"></div>
+<div id="loot" role="status"></div>
+<div id="feat" role="status"></div>
+
+<section id="load" class="screen" role="status">
+  <h1 lang="en">INFINITE<br><em>HORDE</em></h1>
+  <p id="loadMsg">Carregando...</p>
+</section>
+<script>
+/* Se algo falhar ou demorar, o aviso muda em vez de ficar parado para sempre. O jogo remove #load quando está pronto. */
+{
+  const say = s => { const p = document.getElementById('loadMsg'); if (p) p.textContent = s; }, fail = () => say('Não foi possível carregar o jogo. Confira a conexão e abra a página de novo.');
+  addEventListener('error', fail, true); addEventListener('unhandledrejection', fail);
+  setTimeout(() => say('Está demorando mais que o normal. Confira a conexão ou abra a página de novo.'), 30000);
+}
+</script>
+
+<section id="title" class="screen" hidden>
+  <h1 lang="en">INFINITE<br><em>HORDE</em></h1>
+  <p id="best"></p>
+  <button id="btnStart" class="big">Jogar</button>
+  <button id="btnUpdate" hidden>Atualização pronta: instalar agora</button>
+  <button id="btnConfig">Configurar</button>
+  <button class="full" hidden>Tela cheia</button>
+</section>
+
+<section id="config" class="screen" hidden>
+  <h2>Configurações</h2>
+  <div id="opts">
+    <div class="vol"></div>
+    <div class="mrow"><button id="btnMute"></button><button id="btnFx"></button><button id="btnGlow"></button><button class="full" hidden></button><button id="btnSide" hidden></button><button id="btnVib" hidden></button></div>
+  </div>
+  <h2>Controles</h2>
+  <p class="help" id="keysHelp"><b>WASD</b>, setas ou arraste para mover · <b>Espaço</b> esquiva · <b>E</b> especial · <b>P</b> pausa · <b>M</b> som<br>Os ataques são automáticos.</p>
+  <p class="credits" id="ver"></p>
+  <p class="credits">Arte: Tiny RPG Character Asset Pack (Zerie) · Quaternius · Kenney · Ícones de game-icons.net (CC BY 3.0) por Lorc, Delapouite, Carl Olsen, Zeromancer, Skoll, Sbed e Guard13007<br>Músicas: Boss Battle Music Pack Vol. 2 (AlkaKrab) e 8 Bit Battle Loop (Wolfgang_) · Sons: Kenney, Leohpaz, rubberduck, WuxiaScrub, Julien Matthey e OpenGameArt</p>
+  <button id="btnConfigBack" class="big">Voltar</button>
+</section>
+
+<section id="menu" class="screen" hidden>
+  <div id="menuBody">
+  <h2>Escolha seu herói</h2>
+  <div id="heroes"></div>
+  <p id="spinfo" class="help"></p>
+  <div class="mrow"><button id="btnGear"></button><button id="btnConq" data-snd="1"></button><button id="btnCombo" data-snd="1"></button></div>
+  <h2>Melhorias permanentes <span id="bank"></span></h2>
+  <div id="perma"></div>
+  </div>
+  <div id="menuBar"><button id="btnTitle">Voltar</button><button id="btnPlay" class="big">Começar</button></div>
+</section>
+
+<section id="gear" class="screen" hidden>
+  <h2>Equipamentos <span id="gbank"></span></h2>
+  <div id="gworn"></div>
+  <div id="gdetail"></div>
+  <div id="ghead"><span id="gcount"></span><button id="btnSellAll" hidden></button></div>
+  <div id="gbag"></div>
+  <p class="help">Valem para todos os heróis. ▲ é mais forte que o item em uso.</p>
+  <button id="btnGearBack" class="big">Voltar</button>
+</section>
+
+<section id="conq" class="screen" hidden>
+  <h2>Conquistas <span id="conqN"></span></h2>
+  <p class="help">Cada uma paga moedas uma vez. Algumas liberam heróis.</p>
+  <div id="conqList"></div>
+  <button id="btnConqBack" class="big">Voltar</button>
+</section>
+
+<section id="combos" class="screen" hidden>
+  <h2>Combinações <span id="comboN"></span></h2>
+  <p class="help">Leve as duas armas do par ao nível 4 na mesma partida. O efeito vale até o fim dela.</p>
+  <div id="comboList"></div>
+  <button id="btnComboBack" class="big">Voltar</button>
+</section>
+
+<section id="cards" class="screen" hidden>
+  <h2 id="ctitle"></h2><p id="csub"></p>
+  <div id="clist"></div>
+  <button id="btnReroll" data-snd="1"></button>
+</section>
+
+<section id="shop" class="screen" hidden>
+  <h2>Mercador</h2><p id="shopCoins"></p>
+  <div id="shopList"></div>
+  <button id="btnShopOut" data-snd="1" class="big">Sair da loja</button>
+</section>
+
+<section id="pause" class="screen" hidden>
+  <h2>Pausado</h2>
+  <div id="build"></div>
+  <button id="btnResume" data-snd="1" class="big">Continuar</button>
+  <button id="btnQuit">Encerrar partida</button>
+</section>
+
+<section id="win" class="screen" hidden>
+  <h1>VITÓRIA!</h1>
+  <p id="wintext"></p>
+  <button id="btnEndless" class="big">Continuar no modo infinito</button>
+  <button id="btnWinEnd">Encerrar e guardar tudo</button>
+</section>
+
+<section id="over" class="screen" hidden>
+  <h2>Fim da partida</h2>
+  <div id="result"></div>
+  <button id="btnAgain" class="big">Jogar de novo</button>
+  <button id="btnMenu">Heróis e melhorias</button>
+</section>
+
+<script src="toque.js"></script>
+<script src="sprites.js"></script>
+<script src="icons.js"></script>
+<script src="art.js"></script>
+<script src="effects.js"></script>
+<script src="realfx.js"></script>
+<script src="blood.js"></script>
+<script src="sounds.js"></script>
+<script src="audio.js"></script>
+<script src="vozes.js"></script>
+<script src="daynight.js"></script>
+<script src="clima.js"></script>
+<script src="gear.js"></script>
+<script src="final.js"></script>
+<script src="hero.js"></script>
+<script src="chefes.js"></script>
+<script src="fases.js"></script>
+<script src="foes.js"></script>
+<script src="inimigos.js"></script>
+<script src="novos.js"></script>
+<script src="armas.js"></script>
+<script src="armas2.js"></script>
+<script src="cenario.js"></script>
+<script src="itens.js"></script>
+<script src="especiais.js"></script>
+<script src="combos.js"></script>
+<script src="eventos.js"></script>
+<script src="derrota.js"></script>
+<script src="supremos.js"></script>
+<script src="herois.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
