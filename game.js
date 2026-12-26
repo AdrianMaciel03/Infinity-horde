@@ -95,7 +95,7 @@ function nextRound() {
   const newMap = G.round > 1 && G.round % 5 === 1;
   G.theme = THEMES[mapIndex(G.round) % THEMES.length];
   if (newMap) { G.fade = .7; G.night = nightGoal(G.round); P.inv = Math.max(P.inv, 1.1); decals = []; stains = []; foeShots = []; }
-  eventRound(newMap); if (G.isBoss) spawnBoss();
+  eventRound(newMap); roundMissao(newMap); if (G.isBoss) spawnBoss();
   banner('Round ' + G.round, G.duel ? 'Duelo: ' + G.boss.base : G.final ? G.boss.base : G.isBoss ? G.boss.name + ' chegou!' : G.round === FINAL_ROUND - 1 ? 'O fim está próximo...' : duelFor(G.round + 1) || isFinal(G.round + 1) ? 'Um duelo se aproxima...' : G.round % 5 === 1 ? G.theme.name + (isNight(G.round) ? ' · Noite' : ' · Dia') : 'A horda ficou mais forte');
   snd(G.isBoss ? 'bossin' : 'round', 220, 660, .5, 'triangle', .08); if (G.isBoss) timers.push({ t: .7, fn: () => roar() });
 }
@@ -218,7 +218,7 @@ function hitText(e, d, crit) {
   texts.push(e.txt = { x: e.x, y: e.y - e.r, s: fmt(d), sum: d, t: .65, c: crit ? '#ff6fae' : '#fff0cf', z: crit ? 18 : 13 });
 }
 function kill(e) {
-  G.kills++; noteKill(e); if (!G.isBoss || e.boss) G.rk++;
+  G.kills++; noteKill(e); contaMissao('massacre'); if (!G.isBoss || e.boss) G.rk++;
   snd('kill', 190, 60, .09, 'square', .025, .05);
   throwBody(e); if (e.elite) snd('elite'); if (e.boss || e.elite) explosionVfx(e.x, e.y, e.r * 2, 'fogo', e.boss ? e.boss.c : '#ffc93c');
   drop('xp', e.x, e.y, e.xp);
@@ -239,7 +239,7 @@ function hurt(d, who, how, top) { // top = parte máxima da vida que este golpe 
   d *= dmgScale() * 100 / (100 + P.armor * 2) * P.ward;
   if (G.boss?.boss.arena) { const [lo, hi] = G.boss.boss.bite || [.12, .34]; d = clamp(d, P.maxHp * lo, P.maxHp * hi); } // difícil, mas nunca mata de um golpe só
   else if (top) d = Math.min(d, P.maxHp * top);
-  G.bossHurt = true; P.hp -= d; P.inv = .45; P.hurt = .25; shake = Math.max(shake, 6);
+  G.bossHurt = true; danoMissao(); P.hp -= d; P.inv = .45; P.hurt = .25; shake = Math.max(shake, 6);
   texts.push({ x: P.x, y: P.y - 26, s: '-' + fmt(d), t: .8, c: '#ff4a4a', z: 20 });
   buzz(30); snd('hurt', 160, 70, .2, 'sawtooth', .08); trigger('hurt');
   if (P.hp <= 0) P.phoenix ? phoenix() : gameOver();
@@ -487,7 +487,7 @@ function update(dt, mv = moveInput()) {
   let over = fx.length - 90 * quality | 0; if (over > 0) fx = fx.filter(f => f.k === 'warn' || f.k === 'mark' || over-- <= 0); // avisos de ataque nunca somem
   if (G.rest > 0) { if ((G.rest -= dt) <= 0) nextRound(); }
   else if (G.rk >= G.quota) { G.rest = 1.6; G.rerolls++; G.pend.push('power'); gainCoins(2 + G.round); P.hp = Math.min(P.maxHp, P.hp + P.maxHp * .15); }
-  updateEvents(dt); dicaBarril(); if (G.pend.length && G.mode === 'play') openCards();
+  updateEvents(dt); updateMissao(dt); dicaBarril(); if (G.pend.length && G.mode === 'play') openCards();
 }
 function moveEnemies(dt) {
   const far = Math.hypot(VW, VH) / 2 + 320, f = .9 ** (dt * 60);
@@ -591,7 +591,7 @@ function render() {
   drawGround(); if (!P) return; drawFauna(); drawDecals(); drawHeldShadows(); drawSplashes(); drawLamps();
   fxRoom(); const seen = (o, m = 60) => Math.abs(o.x - cam.x) < VW / 2 + m && Math.abs(o.y - cam.y) < VH / 2 + m;
   for (const z of zones) if (seen(z, z.r)) drawZone(z);
-  drawSpec('chao'); drawWebs();
+  drawMissao(); drawSpec('chao'); drawWebs();
   for (const o of gems) if (seen(o)) drawGem(o);
   for (const f of fx) if (f.k === 'mark' || f.k === 'warn') drawFx(f);
   drawBodies();
@@ -616,7 +616,7 @@ function render() {
   g.save(); drawFade(); g.restore();
   g.textAlign = 'center'; g.lineJoin = 'round'; g.strokeStyle = INK; g.lineWidth = 3.5;
   for (const t of texts.slice(TOUCH ? -14 : -40)) { g.globalAlpha = Math.min(1, t.t * 3); g.font = `900 ${t.z}px "Trebuchet MS",sans-serif`; g.strokeText(t.s, t.x, t.y); g.fillStyle = t.c; g.fillText(t.s, t.x, t.y); }
-  g.globalAlpha = 1; drawEventHint();
+  g.globalAlpha = 1; setaMissao(drawEventHint());
   if (stick.on) { g.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); g.globalAlpha = .35; g.fillStyle = '#fff'; g.beginPath(); g.arc(stick.x, stick.y, 52, 0, TAU); g.fill(); g.globalAlpha = .8; g.beginPath(); g.arc(stick.x + stick.dx * 42, stick.y + stick.dy * 42, 22, 0, TAU); g.fill(); g.globalAlpha = 1; }
   if (P.hurt > 0) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = P.hurt * .9; g.fillStyle = '#c00'; g.fillRect(0, 0, cv.width, cv.height); g.globalAlpha = 1; }
 }
@@ -648,7 +648,7 @@ function hud() {
   put('kills', fmt(G.kills)); put('coins', fmt(G.coins)); put('time', clock(G.t));
   $('bossbar').hidden = !G.boss; if (G.boss) { put('bossname', G.boss.name + (G.boss.phase === 2 && !G.boss.boss.arena ? ' · Fúria' : '')); $('bossbar').classList.toggle('three', !!G.boss.boss.arena); $('bossfill').style.width = Math.max(0, G.boss.hp / G.boss.max) * 100 + '%'; }
   $('dashfill').style.height = clamp(P.dashCd / P.dashMax, 0, 1) * 100 + '%';
-  hudSpecial();
+  hudSpecial(); hudMissao();
   if (slotsDirty) { slotsDirty = false; $('slots').innerHTML = P.weapons.map(w => `<div class="slot${combo(comboOf(w.id)[0]) ? ' mixed' : ''}" style="--c:${stars(w) ? '#ffb62e' : '#8fa3cc'}">${WEAPONS[w.id].i}<b>${w.lv}</b></div>`).join('') + P.powers.slice(-SHOW_POW).map(p => `<div class="slot" style="--c:${RAR[p.rar].c}">${ELEM[p.el].i}<b>${p.lv}</b></div>`).join('') + (P.powers.length > SHOW_POW ? `<div class="slot">+${P.powers.length - SHOW_POW}</div>` : ''); }
 }
 function banner(a, b) { const e = $('banner'); e.innerHTML = `${a}<small>${b}</small>`; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
@@ -670,7 +670,7 @@ function gameOver() {
   const rec = G.round > G.best0; settle(); st.runs++; checkConq(); const feats = lateConq(); store();
   const name = id => id === 'barril' ? ELEM.fogo.i + ' Barris explosivos' : id === 'evento' ? ico('meteoro', '#ff7a3a') + ' Chuva de meteoros' : id === 'especial' ? ico('sp_' + save.hero, spec().c) + ' ' + spec().n : WEAPONS[id] ? WEAPONS[id].i + ' ' + weaponName(P.weapons.find(w => w.id === id) || { id, lv: 1 }) : (p => p ? ELEM[p.el].i + ' ' + p.name : 'Outros')(P.powers.find(p => p.id === id));
   const top = Object.entries(G.dmg).sort((a, b) => b[1] - a[1]).slice(0, 8), mx = top[0]?.[1] || 1;
-  $('result').innerHTML = defeatHtml() + `<b style="font-size:20px">Round ${G.round}${rec ? ' · Novo recorde!' : ''}</b><br>${ico('caveira')} ${fmt(G.kills)} abates · ${ico('tempo')} ${clock(G.t)} · nível ${P.lvl} · ${ico('moeda', '#ffd347')} +${fmt(G.coins)}${feats}${G.found.length ? '<br><br><b>Equipamentos encontrados</b><br>' + G.found.map(i => `${gearIcon(i)} <span style="color:${RAR[i.r].c}">${i.n}</span> · ${RAR[i.r].n}`).join('<br>') : ''}<br><br><b>Dano causado</b>` + top.map(([id, d]) => `<div class="row"><span>${name(id)}</span><span>${fmt(d)}</span><div class="dbar"><i style="width:${d / mx * 100}%"></i></div></div>`).join('');
+  $('result').innerHTML = defeatHtml() + `<b style="font-size:20px">Round ${G.round}${rec ? ' · Novo recorde!' : ''}</b><br>${ico('caveira')} ${fmt(G.kills)} abates · ${ico('tempo')} ${clock(G.t)} · nível ${P.lvl}${G.misF ? ` · ${G.misF} ${G.misF > 1 ? 'missões' : 'missão'}` : ''} · ${ico('moeda', '#ffd347')} +${fmt(G.coins)}${feats}${G.found.length ? '<br><br><b>Equipamentos encontrados</b><br>' + G.found.map(i => `${gearIcon(i)} <span style="color:${RAR[i.r].c}">${i.n}</span> · ${RAR[i.r].n}`).join('<br>') : ''}<br><br><b>Dano causado</b>` + top.map(([id, d]) => `<div class="row"><span>${name(id)}</span><span>${fmt(d)}</span><div class="dbar"><i style="width:${d / mx * 100}%"></i></div></div>`).join('');
   $('over').querySelector('h2').textContent = G.won && P.hp > 0 ? 'Vitória!' : 'Fim da partida'; $('over').hidden = false; snd('over', 400, 50, 1, 'sawtooth', .08);
 }
 const PERMA = [

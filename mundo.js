@@ -62,7 +62,7 @@ function bateBarril(x, y, r) {
 function explodeBarril(b) {
   const { x, y } = b, k = barrilKey(b); if (quebrados.has(k)) return; quebrados.add(k);
   const c = chunks.get(G.theme.name + Math.floor(x / CHUNK) + ',' + Math.floor(y / CHUNK)); if (c) c.props = c.props.filter(p => p !== b);
-  solidKey = ''; ROTA.t = -1;
+  solidKey = ''; ROTA.t = -1; contaMissao('barris');
   fx.push({ k: 'boom', x, y: y - 10, r: BARRIL_R, t: .55, m: .55, c: '#ff9d2e', el: 'fogo' }); explosionVfx(x, y - 10, BARRIL_R, 'fogo', '#ff9d2e'); debris(x, y, '#7a4c28', 10, 280, true); crack(x, y, BARRIL_R * .6, 5);
   snd('boom', 130, 35, .22, 'sawtooth', .045); shake = Math.max(shake, 5);
   // derruba os fracos e tira parte da vida dos outros: continua útil em qualquer round, sem derreter elites e chefes. Nunca fere o herói.

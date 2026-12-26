@@ -184,3 +184,8 @@ html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;-webk
 #menuBar{flex-wrap:wrap}#runWarn{order:-1;flex:1 0 100%;margin:0;text-align:center;font-size:13px}#runWarn[hidden]{display:none}
 
 .rola .screen,.rola .screen *{touch-action:none}
+/* missão do round, embaixo do placar */
+#missao{display:grid;grid-template-columns:22px auto;align-items:center;gap:2px 7px;width:max-content;min-width:150px;margin-top:8px;padding:5px 10px 7px;background:#101833d9;border-left:4px solid var(--c);border-radius:6px;font-size:14px;font-variant-numeric:tabular-nums}
+#missao[hidden]{display:none}#missao .ico{width:22px;height:22px;display:block}
+#missao div{grid-column:1/-1;height:5px;background:#0008;border-radius:3px;overflow:hidden}#misFill{display:block;height:100%;width:0;background:var(--c)}
+@media(orientation:landscape) and (max-height:500px){#missao{margin-top:4px;padding:3px 8px 5px;font-size:12px}}
