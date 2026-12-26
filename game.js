@@ -70,7 +70,7 @@ let G = { mode: 'menu', round: 1, t: 0 }, P = null;
 let enemies = [], shots = [], foeShots = [], gems = [], fx = [], parts = [], texts = [], zones = [], timers = [];
 const cam = { x: 0, y: 0 }; let shake = 0;
 
-function newGame() {
+function newGame(run) { // run = partida guardada
   turrets = [];
   P = {
     x: 0, y: 0, hp: 100, maxHp: 100, might: 1, haste: 1, area: 1, spd: 165, crit: .05, critD: 2, magnet: 85, armor: 0, regen: .4,
@@ -83,7 +83,7 @@ function newGame() {
   enemies = []; shots = []; foeShots = []; gems = []; fx = []; parts = []; texts = []; zones = []; timers = [];
   clearVfx(); cam.x = cam.y = 0; solidKey = '';
   resetSpecial(); addWeapon(HEROES[save.hero].weapon, 1);
-  nextRound();
+  if (run) loadRun(run); else { dropRun(); nextRound(); }
 }
 function nextRound() {
   G.round++; noteRound(); noteNovo(); if (G.round > 1) { settle(); store(); } G.rk = 0; G.rest = 0; for (const o of gems) if (o.k === 'chest') o.pull = true;
@@ -415,7 +415,13 @@ function openCards() {
   G.mode = 'cards'; G.cardKind = G.pend[0]; stick.on = false; dealCards();
   $('cards').hidden = false; snd('lvl', 440, 1100, .3, 'triangle', .07);
 }
+/** O sorteio fica guardado com a partida: sair e voltar mostra as mesmas cartas. */
 function dealCards() {
+  const real = Math.random; G.deal ||= 1 + Math.floor(real() * 2e9); let s = G.deal; saveRun();
+  Math.random = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  try { drawCards(); } finally { Math.random = real; }
+}
+function drawCards() {
   const pw = G.cardKind === 'power'; deck = [];
   for (let i = 0; i < 40 && deck.length < 3; i++) { const c = pw ? powerCard() : levelCard(); if (!deck.some(d => d.key === c.key)) deck.push(c); }
   $('ctitle').textContent = pw ? `Round ${G.round} concluído!` : `Nível ${P.lvl - G.pend.filter(k => k === 'level').length + 1}!`;
@@ -429,10 +435,10 @@ function dealCards() {
 }
 function choose(i) {
   if (G.mode !== 'cards' || !deck[i]) return;
-  snd('pick'); deck[i].f(); G.pend.shift(); $('cards').hidden = true; G.mode = 'play'; P.inv = Math.max(P.inv, .8);
-  if (G.pend.length) openCards();
+  snd('pick'); deck[i].f(); G.pend.shift(); $('cards').hidden = true; G.mode = 'play'; P.inv = Math.max(P.inv, .8); G.deal = 0;
+  if (G.pend.length) openCards(); else if (countAfter) startCount();
 }
-$('btnReroll').onclick = () => { if (G.rerolls > 0) { G.rerolls--; dealCards(); snd('deal'); } };
+$('btnReroll').onclick = () => { if (G.rerolls > 0) { G.rerolls--; G.deal = 0; dealCards(); snd('deal'); } };
 
 /* ===== Atualização ===== */
 const keys = {}, stick = { on: false, id: 0, x: 0, y: 0, dx: 0, dy: 0 };
@@ -649,16 +655,16 @@ function buildHtml() {
   return `<b>Atributos</b><br>Dano ${pct(P.might)} · Vel. de ataque ${pct(P.haste)} · Área ${pct(P.area)} · Crítico ${pct(P.crit)} ×${dec(P.critD.toFixed(1))}<br>Vida ${Math.min(Math.ceil(P.hp), Math.round(P.maxHp))}/${Math.round(P.maxHp)} · Regeneração ${dec(P.regen.toFixed(1))}/s · Armadura ${Math.round(P.armor)}<br><br><b>Especial${TOUCH ? '' : ' (tecla E)'}</b><br>${ico('sp_' + save.hero, spec().c)} ${spec().n}: ${spec().d}<br><br><b>Armas (${P.weapons.length} de ${MAX_WEAPONS})</b><br>${P.weapons.map(w => `${WEAPONS[w.id].i} ${weaponName(w)} · nível ${w.lv}${isMain(w) && G.round > 1 ? ` · arma do herói: +${pct(mainBonus())} de dano` : ''}`).join('<br>')}<br><br>${comboHtml()}<b>Poderes (${P.powers.length})</b><br>${P.powers.map(p => `${ELEM[p.el].i} <span style="color:${RAR[p.rar].c}">${p.name}</span> · nível ${p.lv}<br><small>${powerDesc(p)}</small>`).join('<br>') || 'Conclua um round para ganhar o primeiro.'}`;
 }
 function setPause(on) {
-  if (on && G.mode === 'play') { G.mode = 'pause'; $('build').innerHTML = buildHtml(); placeOptions($('btnQuit')); $('pause').hidden = false; snd('open'); }
-  else if (!on && G.mode === 'pause') { G.mode = 'play'; $('pause').hidden = true; snd('close'); }
+  if (on && (G.mode === 'play' || G.mode === 'conta')) { stopCount(); G.mode = 'pause'; saveRun(); $('build').innerHTML = buildHtml(); placeOptions($('btnQuit')); $('pause').hidden = false; snd('open'); }
+  else if (!on && G.mode === 'pause') { $('pause').hidden = true; snd('close'); startCount(); }
 }
 /** Guarda moedas e recorde pagando só a diferença desde a última vez (negativa se gastou no mercador): fechar a página não perde a partida. */
 function settle() {
   const v = G.coins - (G.paid || 0); G.paid = G.coins; save.coins += v; st.coins += v;
-  save.best = Math.max(save.best, G.round); save.bestKills = Math.max(save.bestKills, G.kills);
+  save.best = Math.max(save.best, G.round); save.bestKills = Math.max(save.bestKills, G.kills); saveRun(); // junto com as moedas, para nenhuma ser paga duas vezes
 }
 function gameOver() {
-  if (G.mode === 'over') return; G.mode = 'over'; stick.on = false; $('pause').hidden = true;
+  if (G.mode === 'over') return; G.mode = 'over'; dropRun(); stopCount(); stick.on = false; $('pause').hidden = true;
   for (const o of gems) if (o.k === 'chest') { o.got = true; openChest(o.v); } gems = gems.filter(o => !o.got); // baú que ficou no chão não se perde
   const rec = G.round > G.best0; settle(); st.runs++; checkConq(); const feats = lateConq(); store();
   const name = id => id === 'evento' ? ico('meteoro', '#ff7a3a') + ' Chuva de meteoros' : id === 'especial' ? ico('sp_' + save.hero, spec().c) + ' ' + spec().n : WEAPONS[id] ? WEAPONS[id].i + ' ' + weaponName(P.weapons.find(w => w.id === id) || { id, lv: 1 }) : (p => p ? ELEM[p.el].i + ' ' + p.name : 'Outros')(P.powers.find(p => p.id === id));
@@ -673,7 +679,7 @@ const PERMA = [
 ];
 const permaCost = l => Math.round(30 * 1.32 ** l);
 function showMenu() {
-  G.mode = 'menu'; P = null; letSleep(); $('hud').hidden = $('over').hidden = $('pause').hidden = $('cards').hidden = $('gear').hidden = $('conq').hidden = $('shop').hidden = $('combos').hidden = true; $('title').hidden = $('config').hidden = true; $('menu').hidden = false; gearBadge();
+  G.mode = 'menu'; P = null; letSleep(); $('hud').hidden = $('over').hidden = $('pause').hidden = $('cards').hidden = $('gear').hidden = $('conq').hidden = $('shop').hidden = $('combos').hidden = true; $('title').hidden = $('config').hidden = true; $('menu').hidden = false; stopCount(); runButton(); gearBadge();
   $('best').textContent = save.best ? `Recorde: round ${save.best} · ${fmt(save.bestKills)} abates${save.wins ? ` · ${save.wins} ${save.wins > 1 ? 'vitórias' : 'vitória'}` : ''}` : 'Sobreviva à horda e derrote Azgaroth no round 30.';
   $('bank').innerHTML = ico('moeda', '#ffd347') + ' ' + fmt(save.coins);
   $('spinfo').innerHTML = specLine(save.hero); $('heroes').replaceChildren(...Object.entries(HEROES).map(heroButton)); conqBadge();
@@ -684,7 +690,7 @@ function showTitle() { askHero = null; showMenu(); $('menu').hidden = true; $('t
 /** As opções são um bloco só, que muda de lugar entre a tela Configurar e a pausa. */
 function placeOptions(next) { next.before($('opts')); syncVolume(); }
 function showConfig() { $('title').hidden = true; $('config').hidden = false; placeOptions($('config').querySelector('h2:nth-of-type(2)')); $('config').scrollTop = 0; }
-function play() { wakeAudio(); keepAwake(); $('menu').hidden = $('over').hidden = true; $('hud').hidden = false; for (const k in uiCache) delete uiCache[k]; slotsDirty = true; if (save.fx === 'auto') { quality = 1; slowness = 16; resize(); } newGame(); }
+function play(run) { wakeAudio(); keepAwake(); $('menu').hidden = $('over').hidden = true; $('hud').hidden = false; for (const k in uiCache) delete uiCache[k]; slotsDirty = true; if (save.fx === 'auto') { quality = 1; slowness = 16; resize(); } newGame(run?.v ? run : null); }
 const muteLabel = () => $('btnMute').innerHTML = save.mute ? ico('mudo') + ' Som desligado' : ico('som') + ' Som ligado';
 const toggleMute = () => { save.mute = !save.mute; store(); muteLabel(); applyVolume(); };
 const FX = { auto: 'Automáticos', alto: 'Altos', baixo: 'Leves' };
@@ -694,7 +700,7 @@ const glowLabel = () => $('btnGlow').innerHTML = ico('e_luz') + ' Brilho dos pod
 $('btnGlow').onclick = () => { const k = Object.keys(GLOW); save.glow = k[(k.indexOf(save.glow || 'suave') + 1) % 3]; store(); glowLabel(); };
 $('btnFx').onclick = () => { const k = Object.keys(FX); save.fx = k[(k.indexOf(save.fx) + 1) % 3]; store(); applyFx(); };
 $('btnPlay').onclick = $('btnAgain').onclick = play; $('btnMenu').onclick = $('btnStart').onclick = () => { showMenu(); $('menuBody').scrollTop = 0; }; $('btnTitle').onclick = $('btnConfigBack').onclick = showTitle; $('btnConfig').onclick = showConfig; $('btnPause').onclick = () => setPause(true); $('btnResume').onclick = () => setPause(false);
-$('btnQuit').onclick = gameOver; $('btnMute').onclick = toggleMute; $('btnDash').onpointerdown = e => { e.preventDefault(); dash(); };
+$('btnQuit').onclick = gameOver; $('btnGo').onclick = resumeRun; $('btnLeave').onclick = () => { settle(); store(); showTitle(); }; $('btnMute').onclick = toggleMute; $('btnDash').onpointerdown = e => { e.preventDefault(); dash(); };
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase(); keys[k] = true;
   if (k === ' ' && G.mode === 'play') { e.preventDefault(); if (!e.repeat) dash(); }
@@ -703,14 +709,14 @@ addEventListener('keydown', e => {
   if (e.repeat) return;
   if (k === 'escape' && !($('menu').hidden && $('config').hidden)) showTitle();
   if (k === 'enter' && !$('title').hidden && document.activeElement === document.body) { e.preventDefault(); $('btnStart').click(); }
-  if (k === 'p' || k === 'escape') setPause(G.mode === 'play'); if (k === 'm') toggleMute(); if (k === 'h') showHit = !showHit;
+  if (k === 'p' || k === 'escape') setPause(G.mode === 'play' || G.mode === 'conta'); if (k === 'm') toggleMute(); if (k === 'h') showHit = !showHit;
   if (G.mode === 'cards' && '123'.includes(k)) choose(k - 1);
 });
 addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
 const loseFocus = () => { for (const k in keys) keys[k] = false; stick.on = false; setPause(true); };
 addEventListener('blur', loseFocus); document.addEventListener('visibilitychange', () => document.hidden && loseFocus());
 addEventListener('pagehide', () => { if (P && G.mode !== 'over' && G.mode !== 'menu') { settle(); store(); } });
-cv.addEventListener('pointerdown', e => { if (G.mode !== 'play' || stick.on) return; stick.on = true; stick.id = e.pointerId; stick.x = e.clientX; stick.y = e.clientY; stick.dx = stick.dy = 0; try { cv.setPointerCapture(e.pointerId); } catch { /* ponteiro sintético */ } });
+cv.addEventListener('pointerdown', e => { if (G.mode !== 'play' && G.mode !== 'conta' || stick.on) return; stick.on = true; stick.id = e.pointerId; stick.x = e.clientX; stick.y = e.clientY; stick.dx = stick.dy = 0; try { cv.setPointerCapture(e.pointerId); } catch { /* ponteiro sintético */ } });
 cv.addEventListener('pointermove', e => { if (!stick.on || e.pointerId !== stick.id) return; moveStick(e.clientX, e.clientY); });
 for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { if (e.pointerId === stick.id) stick.on = false; });
 addEventListener('contextmenu', e => e.preventDefault());
@@ -726,7 +732,7 @@ function step(t) {
   if (save.fx === 'auto' && G.mode === 'play' && gap < 250) { slowness += (gap - slowness) * .03; if (slowness > (TOUCH ? 21 : 24) && quality > .4) { quality = Math.max(.4, quality - .2); slowness = 16; resize(); } }
   if (G.mode === 'play') update(dt);
   if (G.mode === 'play') { updateNight(dt); updateWeather(dt); }
-  tickConq(real); updateMusic(real); updateRainSound();
+  tickRun(real); tickConq(real); updateMusic(real); updateRainSound();
   render(); if (P) hud();
 }
 Object.assign(WEAPONS, NEW_WEAPONS); Object.assign(HEROES, NEW_HEROES);

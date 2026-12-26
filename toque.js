@@ -46,7 +46,7 @@ if (location.protocol !== 'file:') fetch('versao.txt').then(r => r.ok ? r.text()
 function appBack() {
   const open = id => $(id)?.hidden === false;
   if (open('load') || open('title')) return false;
-  if (G.mode === 'play') { setPause(true); return true; }
+  if (G.mode === 'play' || G.mode === 'conta') { setPause(true); return true; }
   for (const [box, btn] of [['conq', 'btnConqBack'], ['combos', 'btnComboBack'], ['gear', 'btnGearBack'], ['config', 'btnConfigBack'], ['pause', 'btnResume'], ['over', 'btnMenu'], ['menu', 'btnTitle']]) if (open(box)) { $(btn).click(); return true; }
   return true; // cartas, loja e vitória pedem uma escolha
 }

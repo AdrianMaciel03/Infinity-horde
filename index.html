@@ -31,6 +31,7 @@
 <div id="banner"></div>
 <div id="loot" role="status"></div>
 <div id="feat" role="status"></div>
+<div id="count" role="status" hidden></div>
 
 <section id="load" class="screen" role="status">
   <h1 lang="en">INFINITE<br><em>HORDE</em></h1>
@@ -48,6 +49,7 @@
 <section id="title" class="screen" hidden>
   <h1 lang="en">INFINITE<br><em>HORDE</em></h1>
   <p id="best"></p>
+  <button id="btnGo" class="big" hidden></button>
   <button id="btnStart" class="big">Jogar</button>
   <button id="btnUpdate" hidden>Atualização pronta: instalar agora</button>
   <button id="btnConfig">Configurar</button>
@@ -76,7 +78,8 @@
   <h2>Melhorias permanentes <span id="bank"></span></h2>
   <div id="perma"></div>
   </div>
-  <div id="menuBar"><button id="btnTitle">Voltar</button><button id="btnPlay" class="big">Começar</button></div>
+  <div id="menuBar"><button id="btnTitle">Voltar</button><p id="runWarn" class="help" hidden>Você tem uma partida guardada. Começar outra apaga a anterior.</p>
+  <button id="btnPlay" class="big">Começar</button></div>
 </section>
 
 <section id="gear" class="screen" hidden>
@@ -119,6 +122,7 @@
   <h2>Pausado</h2>
   <div id="build"></div>
   <button id="btnResume" data-snd="1" class="big">Continuar</button>
+  <button id="btnLeave">Sair e continuar depois</button>
   <button id="btnQuit">Encerrar partida</button>
 </section>
 
@@ -166,6 +170,7 @@
 <script src="derrota.js"></script>
 <script src="supremos.js"></script>
 <script src="herois.js"></script>
+<script src="partida.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

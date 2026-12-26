@@ -175,3 +175,10 @@ html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;-webk
  .touch #loot{left:auto;right:calc(104px + env(safe-area-inset-right));transform:none;bottom:calc(14px + env(safe-area-inset-bottom));max-width:calc(54% - 124px - env(safe-area-inset-right))}
  .touch.lefty #loot{right:auto;left:calc(104px + env(safe-area-inset-left));max-width:calc(54% - 124px - env(safe-area-inset-left))}
 }
+/* contagem ao voltar para a partida */
+#count{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;background:#10183359;z-index:4}#count[hidden]{display:none}
+#count b{font-size:clamp(110px,30vw,200px);font-weight:900;line-height:1;color:#ffd347;text-shadow:0 8px 0 #0009;animation:cnt 1s ease-out}
+@keyframes cnt{0%{transform:scale(1.5);opacity:0}25%{transform:scale(1);opacity:1}100%{transform:scale(.92);opacity:.85}}
+@media(prefers-reduced-motion:reduce){#count b{animation:none}}
+#btnGo small{display:block;font-size:.5em;font-weight:700}
+#menuBar{flex-wrap:wrap}#runWarn{order:-1;flex:1 0 100%;margin:0;text-align:center;font-size:13px}#runWarn[hidden]{display:none}
