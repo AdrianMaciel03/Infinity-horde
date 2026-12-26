@@ -182,3 +182,5 @@ html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;-webk
 @media(prefers-reduced-motion:reduce){#count b{animation:none}}
 #btnGo small{display:block;font-size:.5em;font-weight:700}
 #menuBar{flex-wrap:wrap}#runWarn{order:-1;flex:1 0 100%;margin:0;text-align:center;font-size:13px}#runWarn[hidden]{display:none}
+
+.rola .screen,.rola .screen *{touch-action:none}
